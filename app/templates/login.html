@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Iniciar Sesión{% endblock %}
+{% block content %}
+<div class="max-w-md mx-auto bg-white rounded-2xl border border-slate-200 shadow-sm p-6 mt-8">
+  <h1 class="text-2xl font-bold mb-1">Acceso a Paneles</h1>
+  <p class="text-sm text-slate-500 mb-6">Ingresa con tu cuenta de Pastor o Super-Admin.</p>
+  {% if error %}
+    <div class="mb-4 bg-red-50 border border-red-200 text-red-700 text-sm p-3 rounded-lg">{{ error }}</div>
+  {% endif %}
+  <form method="post" action="/login" class="space-y-4">
+    <div>
+      <label class="block text-sm font-medium mb-1">Correo electrónico</label>
+      <input type="email" name="email" required class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+    </div>
+    <div>
+      <label class="block text-sm font-medium mb-1">Contraseña</label>
+      <input type="password" name="password" required class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+    </div>
+    <button type="submit" class="w-full bg-slate-900 hover:bg-slate-800 text-white font-semibold py-2.5 rounded-lg text-sm">
+      Ingresar
+    </button>
+  </form>
+</div>
+{% endblock %}

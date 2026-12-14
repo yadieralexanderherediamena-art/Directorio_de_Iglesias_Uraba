@@ -1,0 +1,324 @@
+{% extends "base.html" %}
+{% block title %}Directorio de Iglesias Urabá{% endblock %}
+
+{% block content %}
+{% set current_q = q if q is defined else request.query_params.get('q', '') %}
+{% set current_mun = municipality if municipality is defined else request.query_params.get('municipality', '') %}
+{% set wa_contact = admin_whatsapp if admin_whatsapp is defined else '573000000000' %}
+{% set uraba_municipalities = municipalities if municipalities is defined and municipalities else ['Apartadó', 'Arboletes', 'Carepa', 'Chigorodó', 'Murindó', 'Mutatá', 'Necoclí', 'San Juan de Urabá', 'San Pedro de Urabá', 'Turbo', 'Vigía del Fuerte'] %}
+
+<style>
+  .brand-bg { background-color: var(--brand, #f59e0b); }
+  .brand-text { color: var(--brand, #f59e0b); }
+  .brand-border { border-color: var(--brand, #f59e0b); }
+  .brand-tint {
+    background-color: #f4f4f5;
+    background-color: color-mix(in srgb, var(--brand, #f59e0b) 8%, #f4f4f5);
+  }
+</style>
+
+<!-- HERO COMPACTO + BUSCADOR Y FILTROS POR MUNICIPIO -->
+<section class="pb-7 mb-8 border-b border-zinc-200/80">
+  <div class="max-w-2xl">
+    <h1 class="font-display text-3xl sm:text-4xl font-bold tracking-tight text-zinc-900 leading-tight">
+      Encuentra una iglesia en Urabá
+    </h1>
+    <p class="text-sm sm:text-[15px] text-zinc-500 mt-2.5 leading-relaxed">
+      Horarios de cultos, ubicación y prédicas actualizadas directamente por cada congregación.
+    </p>
+
+    <!-- Formulario de Búsqueda -->
+    <form
+      method="get"
+      action="/"
+      class="mt-6 bg-white border border-zinc-200/80 rounded-2xl p-1.5 flex flex-col sm:flex-row items-stretch sm:items-center gap-1.5 focus-within:border-zinc-400 transition-colors"
+    >
+      <div class="flex items-center gap-2.5 flex-1 px-3 py-1.5">
+        <svg class="w-4 h-4 text-zinc-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round" d="m21 21-4.35-4.35m0 0A7.5 7.5 0 1 0 5.15 5.15a7.5 7.5 0 0 0 11.5 11.5Z" />
+        </svg>
+        <input
+          type="text"
+          name="q"
+          value="{{ current_q }}"
+          placeholder="Buscar por nombre de iglesia, pastor o barrio..."
+          class="w-full text-sm bg-transparent text-zinc-900 placeholder-zinc-400 focus:outline-none"
+        />
+      </div>
+      {% if current_mun %}
+        <input type="hidden" name="municipality" value="{{ current_mun }}" />
+      {% endif %}
+      <button
+        type="submit"
+        class="bg-zinc-900 hover:bg-zinc-800 text-white font-medium text-sm px-5 py-2.5 rounded-xl transition-colors shrink-0"
+      >
+        Buscar
+      </button>
+    </form>
+  </div>
+
+  <!-- Filtros por los 11 municipios de Urabá -->
+  <div class="mt-6 flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5" aria-label="Filtrar por municipio de Urabá">
+    <a
+      href="/{% if current_q %}?q={{ current_q | urlencode }}{% endif %}"
+      class="px-3.5 py-1.5 rounded-full text-xs font-medium whitespace-nowrap border transition-colors {{ 'bg-zinc-900 text-white border-zinc-900' if not current_mun else 'bg-white text-zinc-600 border-zinc-200/80 hover:border-zinc-400 hover:text-zinc-900' }}"
+    >
+      Todos
+    </a>
+    {% for mun in uraba_municipalities %}
+    <a
+      href="/?municipality={{ mun | urlencode }}{% if current_q %}&q={{ current_q | urlencode }}{% endif %}"
+      class="px-3.5 py-1.5 rounded-full text-xs font-medium whitespace-nowrap border transition-colors {{ 'bg-zinc-900 text-white border-zinc-900' if current_mun == mun else 'bg-white text-zinc-600 border-zinc-200/80 hover:border-zinc-400 hover:text-zinc-900' }}"
+    >
+      {{ mun }}
+    </a>
+    {% endfor %}
+  </div>
+</section>
+
+<!-- ACCESO RÁPIDO A CONGREGACIONES (SOLO SI HAY 4 O MÁS IGLESIAS ACTIVAS) -->
+{% if churches|length >= 4 %}
+<section class="mb-8">
+  <div class="flex items-center justify-between mb-3">
+    <p class="text-xs font-medium text-zinc-500">Congregaciones en la red</p>
+    <span class="text-xs text-zinc-400 hidden sm:inline">Desliza para explorar</span>
+  </div>
+  <div class="flex gap-2.5 overflow-x-auto no-scrollbar pb-1">
+    {% for c in churches %}
+    <a
+      href="/iglesia/{{ c.slug }}"
+      data-brand="{{ c.primary_color or '#f59e0b' }}"
+      class="flex items-center gap-2.5 px-3 py-2 rounded-xl bg-white hover:border-zinc-300 border border-zinc-200/80 shrink-0 transition-colors"
+    >
+      {% if c.logo_url %}
+        <img src="{{ c.logo_url }}" alt="{{ c.name }}" class="w-8 h-8 rounded-lg object-contain bg-white border border-zinc-200/80 p-0.5 shrink-0" />
+      {% elif c.pastor_photo_url %}
+        <img src="{{ c.pastor_photo_url }}" alt="{{ c.pastor_name }}" class="w-8 h-8 rounded-full object-cover border border-zinc-200/80 shrink-0" />
+      {% else %}
+        <div class="w-8 h-8 rounded-lg brand-bg text-white flex items-center justify-center text-[11px] font-semibold shrink-0">
+          {{ c.name[:2]|upper }}
+        </div>
+      {% endif %}
+      <div class="min-w-0">
+        <p class="text-xs font-semibold text-zinc-900 truncate max-w-[170px]">{{ c.name }}</p>
+        <p class="text-[11px] text-zinc-500">{{ c.municipality }}</p>
+      </div>
+    </a>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+
+<!-- BARRA DE RESULTADOS -->
+<div class="mb-5 flex flex-wrap items-center justify-between gap-2 text-xs text-zinc-500">
+  <p>
+    Mostrando <span class="font-semibold text-zinc-900">{{ churches|length }}</span>
+    {{ 'iglesia activa' if churches|length == 1 else 'iglesias activas' }}{% if current_mun %} en <span class="font-medium text-zinc-800">{{ current_mun }}</span>{% endif %}{% if current_q %} para «{{ current_q }}»{% endif %}
+  </p>
+  {% if current_q or current_mun %}
+    <a href="/" class="font-medium text-zinc-700 hover:text-zinc-900 underline underline-offset-4 transition-colors">
+      Limpiar filtros
+    </a>
+  {% endif %}
+</div>
+
+<!-- GRILLA DE IGLESIAS -->
+{% if churches %}
+<section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+  {% for church in churches %}
+  <article
+    data-brand="{{ church.primary_color or '#f59e0b' }}"
+    class="group bg-white rounded-2xl border border-zinc-200/80 hover:border-zinc-300 overflow-hidden transition-colors flex flex-col justify-between"
+  >
+    <div>
+      <!-- Fotografía 16:10 limpia -->
+      <a
+        href="/iglesia/{{ church.slug }}"
+        class="block relative aspect-[16/10] bg-zinc-100 overflow-hidden border-b border-zinc-100"
+      >
+        {% if church.gallery_list %}
+          <img
+            src="{{ church.gallery_list[0] }}"
+            alt="{{ church.name }}"
+            loading="lazy"
+            class="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-500"
+          />
+        {% else %}
+          <div class="w-full h-full brand-tint flex items-center justify-center relative">
+            <span class="absolute top-0 inset-x-0 h-[3px] brand-bg opacity-80"></span>
+            <div class="w-12 h-12 rounded-xl bg-white/95 border border-zinc-200/80 flex items-center justify-center font-display text-sm font-bold brand-text">
+              {{ church.name[:2]|upper }}
+            </div>
+          </div>
+        {% endif %}
+      </a>
+
+      <!-- Contenido editorial -->
+      <div class="p-5">
+        <div class="flex items-start justify-between gap-3">
+          <div class="min-w-0 flex-1">
+            <div class="flex items-center gap-1.5 text-xs text-zinc-500 mb-1.5">
+              <span class="w-1.5 h-1.5 rounded-full brand-bg shrink-0" aria-hidden="true"></span>
+              <span class="font-medium text-zinc-700 shrink-0">{{ church.municipality }}</span>
+              {% if church.delegation_name %}
+                <span class="text-zinc-300" aria-hidden="true">·</span>
+                <span class="truncate">{{ church.delegation_name }}</span>
+              {% endif %}
+            </div>
+            <h2 class="font-display text-[17px] font-semibold text-zinc-900 leading-snug tracking-tight">
+              <a href="/iglesia/{{ church.slug }}" class="hover:text-zinc-700 transition-colors">
+                {{ church.name }}
+              </a>
+            </h2>
+          </div>
+
+          {% if church.logo_url %}
+            <img
+              src="{{ church.logo_url }}"
+              alt="Logo {{ church.name }}"
+              class="w-10 h-10 rounded-xl object-contain bg-white border border-zinc-200/80 p-1 shrink-0"
+            />
+          {% endif %}
+        </div>
+
+        <div class="flex items-center gap-2 mt-3">
+          {% if church.pastor_photo_url %}
+            <img
+              src="{{ church.pastor_photo_url }}"
+              alt="{{ church.pastor_name }}"
+              class="w-6 h-6 rounded-full object-cover border border-zinc-200/80 shrink-0"
+            />
+          {% else %}
+            <div class="w-6 h-6 rounded-full brand-bg text-white flex items-center justify-center text-[10px] font-semibold shrink-0">
+              {{ church.pastor_name[:2]|upper }}
+            </div>
+          {% endif %}
+          <p class="text-xs font-medium text-zinc-600 truncate">{{ church.pastor_name }}</p>
+        </div>
+
+        <p class="text-[13px] text-zinc-500 mt-3 line-clamp-2 leading-relaxed">
+          {{ church.description or 'Consulta horarios de cultos, ubicación exacta y prédicas.' }}
+        </p>
+      </div>
+    </div>
+
+    <!-- Pie de tarjeta discreto con acento propio -->
+    <div class="px-5 py-3.5 border-t border-zinc-100 flex items-center justify-between text-xs">
+      <span class="text-zinc-500">
+        {{ church.schedules|length }} horarios · {{ church.sermons|length }} prédicas
+      </span>
+      <a
+        href="/iglesia/{{ church.slug }}"
+        class="brand-text font-semibold inline-flex items-center gap-1 hover:opacity-75 transition-opacity"
+      >
+        Ver perfil <span aria-hidden="true">→</span>
+      </a>
+    </div>
+  </article>
+  {% endfor %}
+</section>
+{% else %}
+<!-- Estado vacío limpio -->
+<section class="bg-white border border-zinc-200/80 rounded-2xl px-6 py-12 text-center">
+  <h2 class="font-display text-lg font-semibold text-zinc-900">
+    No encontramos iglesias con estos filtros
+  </h2>
+  <p class="text-sm text-zinc-500 mt-1.5 max-w-md mx-auto">
+    {% if current_mun %}
+      Aún no hay congregaciones activas listadas en {{ current_mun }}{% if current_q %} para «{{ current_q }}»{% endif %}.
+    {% else %}
+      Prueba con otro término de búsqueda o explora todos los municipios de Urabá.
+    {% endif %}
+  </p>
+  <div class="mt-5 flex flex-wrap items-center justify-center gap-3">
+    <a
+      href="/"
+      class="inline-flex items-center justify-center bg-zinc-900 hover:bg-zinc-800 text-white font-medium text-sm px-4 py-2.5 rounded-xl transition-colors"
+    >
+      Ver todas las iglesias
+    </a>
+    <a
+      href="https://wa.me/{{ wa_contact }}?text=Hola%2C%20soy%20pastor%20y%20quiero%20registrar%20mi%20iglesia%20en%20el%20Directorio%20de%20Iglesias%20Urab%C3%A1"
+      target="_blank"
+      rel="noopener noreferrer"
+      class="inline-flex items-center justify-center bg-white hover:bg-zinc-50 text-zinc-800 border border-zinc-200/80 font-medium text-sm px-4 py-2.5 rounded-xl transition-colors"
+    >
+      Registrar una iglesia
+    </a>
+  </div>
+</section>
+{% endif %}
+
+<!-- SECCIÓN INFERIOR SOBRIA: VISITANTES Y PASTORES -->
+<section class="mt-14 bg-white border border-zinc-200/80 rounded-2xl overflow-hidden grid grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0 md:divide-x divide-zinc-200/80">
+  <!-- Orientado a visitantes -->
+  <div class="p-7 sm:p-9">
+    <p class="text-xs font-medium text-zinc-500">Para visitantes</p>
+    <h2 class="font-display text-lg sm:text-xl font-semibold text-zinc-900 tracking-tight mt-1.5">
+      Información clara antes de tu primera visita
+    </h2>
+    <p class="text-sm text-zinc-600 leading-relaxed mt-2.5">
+      Cada congregación mantiene su propio perfil actualizado para que puedas decidir con tranquilidad cuándo y dónde asistir.
+    </p>
+
+    <ul class="mt-5 space-y-2.5 text-sm text-zinc-600">
+      <li class="flex items-start gap-2.5">
+        <svg class="w-4 h-4 text-zinc-400 mt-0.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round" d="m4.5 12.75 6 6 9-13.5" />
+        </svg>
+        <span>Horarios de cultos dominicales, reuniones de jóvenes y actividades actualizados por cada sede.</span>
+      </li>
+      <li class="flex items-start gap-2.5">
+        <svg class="w-4 h-4 text-zinc-400 mt-0.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round" d="m4.5 12.75 6 6 9-13.5" />
+        </svg>
+        <span>Ubicación exacta en el mapa y prédicas recientes en video disponibles desde el celular.</span>
+      </li>
+      <li class="flex items-start gap-2.5">
+        <svg class="w-4 h-4 text-zinc-400 mt-0.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round" d="m4.5 12.75 6 6 9-13.5" />
+        </svg>
+        <span>Opción de avisar tu primera visita para que el equipo pastoral pueda recibirte y orientarte.</span>
+      </li>
+    </ul>
+  </div>
+
+  <!-- Orientado a pastores y líderes -->
+  <div class="p-7 sm:p-9 bg-zinc-50/50 flex flex-col justify-between">
+    <div>
+      <p class="text-xs font-medium text-zinc-500">Para pastores y líderes</p>
+      <h2 class="font-display text-lg sm:text-xl font-semibold text-zinc-900 tracking-tight mt-1.5">
+        Suma tu iglesia al directorio de Urabá
+      </h2>
+      <p class="text-sm text-zinc-600 leading-relaxed mt-2.5">
+        Publica la página oficial de tu congregación con su logo y color institucional, actualiza tus horarios en minutos, comparte tus prédicas de YouTube y recibe avisos de nuevos visitantes directamente en WhatsApp.
+      </p>
+    </div>
+
+    <div class="mt-6 flex flex-wrap items-center gap-3">
+      <a
+        href="https://wa.me/{{ wa_contact }}?text=Hola%2C%20soy%20pastor%20y%20quiero%20registrar%20mi%20iglesia%20en%20el%20Directorio%20de%20Iglesias%20Urab%C3%A1"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="inline-flex items-center justify-center gap-2 bg-zinc-900 hover:bg-zinc-800 text-white font-medium text-sm px-5 py-2.5 rounded-xl transition-colors"
+      >
+        Registrar mi iglesia por WhatsApp <span aria-hidden="true">→</span>
+      </a>
+      {% if not (current_user is defined and current_user) %}
+        <a
+          href="/login"
+          class="text-sm font-medium text-zinc-600 hover:text-zinc-900 px-2 py-2 transition-colors"
+        >
+          Acceso para pastores
+        </a>
+      {% endif %}
+    </div>
+  </div>
+</section>
+
+<script>
+  document.querySelectorAll('[data-brand]').forEach(el => {
+    el.style.setProperty('--brand', el.dataset.brand);
+  });
+</script>
+{% endblock %}

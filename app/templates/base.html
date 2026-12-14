@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{% block title %}Directorio de Iglesias Urabá{% endblock %}</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap"
+    rel="stylesheet"
+  />
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            display: ['Plus Jakarta Sans', 'Inter', 'system-ui', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    }
+    h1, h2, h3, h4 {
+      font-family: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body class="bg-[#FAFAFA] text-zinc-900 min-h-screen flex flex-col antialiased selection:bg-zinc-900 selection:text-white">
+
+  <!-- Barra de navegación editorial -->
+  <header class="sticky top-0 z-40 bg-white/95 backdrop-blur-sm border-b border-zinc-200/80">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-[72px] flex items-center justify-between gap-4">
+      <a href="/" class="flex items-center gap-3 text-zinc-900 min-w-0 group">
+        <span class="w-9 h-9 rounded-lg bg-zinc-900 text-white flex items-center justify-center font-display text-xs font-bold tracking-tight shrink-0 group-hover:bg-zinc-800 transition-colors">
+          IU
+        </span>
+        <span class="font-display text-[15px] sm:text-base font-bold tracking-tight truncate">
+          Directorio de Iglesias <span class="font-medium text-zinc-500">Urabá</span>
+        </span>
+      </a>
+
+      <nav class="flex items-center gap-1.5 sm:gap-3 text-sm shrink-0">
+        <a href="/" class="font-medium text-zinc-600 hover:text-zinc-900 px-3 py-2 rounded-lg transition-colors">
+          Explorar
+        </a>
+
+        {% if current_user is defined and current_user %}
+          {% set user_role = (current_user.role.value if current_user.role is not string else current_user.role)|lower %}
+          {% if user_role == 'admin' %}
+            <a href="/admin" class="bg-zinc-900 hover:bg-zinc-800 text-white font-medium px-4 py-2 rounded-lg transition-colors">
+              Panel Admin
+            </a>
+          {% else %}
+            <a href="/pastor" class="bg-zinc-900 hover:bg-zinc-800 text-white font-medium px-4 py-2 rounded-lg transition-colors">
+              Mi Iglesia
+            </a>
+          {% endif %}
+          <form method="post" action="/logout" class="inline">
+            <button type="submit" class="font-medium text-zinc-500 hover:text-red-600 px-2.5 py-2 rounded-lg transition-colors">
+              Salir
+            </button>
+          </form>
+        {% else %}
+          <a href="/login" class="bg-zinc-900 hover:bg-zinc-800 text-white font-medium px-4 py-2 rounded-lg transition-colors">
+            Ingresar
+          </a>
+        {% endif %}
+      </nav>
+    </div>
+  </header>
+
+  <!-- Contenido principal -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10">
+    {% block content %}{% endblock %}
+  </main>
+
+  <!-- Pie de página sobrio -->
+  <footer class="bg-white border-t border-zinc-200/80 text-zinc-500 mt-16">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-center sm:text-left">
+      <p>Plataforma Digital de Iglesias – Fase 1 Urabá (Escalable a Colombia)</p>
+      <p class="font-medium text-zinc-800">Desarrollado por Yadier Heredia Mena</p>
+    </div>
+  </footer>
+
+</body>
+</html>
