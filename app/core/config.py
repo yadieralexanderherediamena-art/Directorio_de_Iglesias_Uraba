@@ -16,6 +16,8 @@ class Settings(BaseSettings):
     wompi_public_key: str = "pub_test_placeholder"
     wompi_integrity_secret: str = "test_integrity_placeholder"
     wompi_events_secret: str = "test_events_placeholder"
+    google_client_id: str = ""
+    google_client_secret: str = ""
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
 

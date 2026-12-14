@@ -77,3 +77,129 @@ def test_full_mvp_lifecycle_and_subscription_toggle(client):
     hidden_res = client.get(f"/api/v1/churches/{church_slug}")
     assert hidden_res.status_code == 404
     assert client.get("/api/v1/churches?municipality=Turbo").json() == []
+
+
+def test_pastor_self_registration_creates_hidden_church_and_logs_in(client, db_session):
+    from app.models.entities import Church, User, UserRole
+
+    # Verificar botones de Google y formularios en /login y /register
+    login_page = client.get("/login")
+    assert login_page.status_code == 200
+    assert "Continuar con Google" in login_page.text
+    assert 'href="/auth/google"' in login_page.text
+
+    reg_page = client.get("/register")
+    assert reg_page.status_code == 200
+    assert "Continuar con Google" in reg_page.text
+    assert 'action="/register"' in reg_page.text
+
+    # Registro libre de pastor por correo
+    res = client.post(
+        "/register",
+        data={
+            "church_name": "Iglesia Esperanza de Apartadó",
+            "municipality": "Apartadó",
+            "pastor_name": "Pastor Luis Pérez",
+            "email": "luis.perez@test.co",
+            "password": "Password123!",
+            "password_confirm": "Password123!",
+        },
+        follow_redirects=False,
+    )
+    assert res.status_code == 303
+    assert res.headers["location"] == "/pastor"
+
+    user = db_session.query(User).filter(User.email == "luis.perez@test.co").first()
+    assert user is not None
+    assert user.role == UserRole.PASTOR
+    assert user.auth_provider == "local"
+    assert user.hashed_password is not None
+
+    church = db_session.query(Church).filter(Church.id == user.church_id).first()
+    assert church is not None
+    assert church.subscription_active is False
+    assert church.municipality == "Apartadó"
+
+    # Debe quedar oculta en el directorio público
+    public_res = client.get("/")
+    assert public_res.status_code == 200
+    assert "Iglesia Esperanza de Apartadó" not in public_res.text
+
+    # Debe estar logueado en /pastor y bloqueado en /admin (require_super_admin)
+    assert client.get("/pastor").status_code == 200
+    assert client.get("/admin").status_code == 403
+
+    # Correo duplicado retorna 400
+    dup = client.post(
+        "/register",
+        data={
+            "church_name": "Otra Iglesia",
+            "municipality": "Turbo",
+            "pastor_name": "Otro Pastor",
+            "email": "luis.perez@test.co",
+            "password": "Password123!",
+            "password_confirm": "Password123!",
+        },
+        follow_redirects=False,
+    )
+    assert dup.status_code == 400
+
+    # POST /logout sigue funcionando intacto
+    logout_res = client.post("/logout", follow_redirects=False)
+    assert logout_res.status_code == 303
+    assert logout_res.headers["location"] == "/"
+    assert client.get("/pastor").status_code == 401
+
+
+def test_google_oauth_callback_creates_draft_and_reuses_existing_user(client, db_session, monkeypatch):
+    from app.models.entities import Church, User, UserRole
+    from app.routers import auth as auth_router
+
+    async def fake_authorize_access_token(_request):
+        return {
+            "userinfo": {
+                "email": "pastor.google@test.co",
+                "name": "Pastor Google",
+                "picture": "https://example.com/avatar.jpg",
+                "email_verified": True,
+            }
+        }
+
+    monkeypatch.setattr(auth_router.oauth.google, "authorize_access_token", fake_authorize_access_token)
+
+    # 1. Primer ingreso con Google: crea usuario + iglesia en borrador
+    res = client.get("/auth/google/callback", follow_redirects=False)
+    assert res.status_code == 303
+    assert res.headers["location"] == "/pastor"
+
+    user = db_session.query(User).filter(User.email == "pastor.google@test.co").first()
+    assert user is not None
+    assert user.role == UserRole.PASTOR
+    assert user.auth_provider == "google"
+    assert user.hashed_password is None
+
+    church = db_session.query(Church).filter(Church.id == user.church_id).first()
+    assert church is not None
+    assert church.subscription_active is False
+    assert church.pastor_name == "Pastor Google"
+
+    # Acceso autenticado a /pastor y bloqueado en /admin
+    assert client.get("/pastor").status_code == 200
+    assert client.get("/admin").status_code == 403
+
+    # 2. Cerrar sesión e intentar login con contraseña (no debe lanzar 500)
+    client.post("/logout")
+    bad_login = client.post(
+        "/login",
+        data={"email": "pastor.google@test.co", "password": "AnyPassword123!"},
+        follow_redirects=False,
+    )
+    assert bad_login.status_code == 401
+    assert "Google" in bad_login.text
+
+    # 3. Segundo ingreso con Google: inicia sesión normalmente sin duplicar iglesia
+    res2 = client.get("/auth/google/callback", follow_redirects=False)
+    assert res2.status_code == 303
+    assert res2.headers["location"] == "/pastor"
+    assert db_session.query(Church).count() == 1
+    assert client.get("/pastor").status_code == 200

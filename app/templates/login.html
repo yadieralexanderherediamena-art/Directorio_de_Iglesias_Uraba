@@ -1,24 +1,91 @@
 {% extends "base.html" %}
-{% block title %}Iniciar Sesión{% endblock %}
+{% block title %}Iniciar Sesión – Directorio de Iglesias Urabá{% endblock %}
+
 {% block content %}
-<div class="max-w-md mx-auto bg-white rounded-2xl border border-slate-200 shadow-sm p-6 mt-8">
-  <h1 class="text-2xl font-bold mb-1">Acceso a Paneles</h1>
-  <p class="text-sm text-slate-500 mb-6">Ingresa con tu cuenta de Pastor o Super-Admin.</p>
-  {% if error %}
-    <div class="mb-4 bg-red-50 border border-red-200 text-red-700 text-sm p-3 rounded-lg">{{ error }}</div>
-  {% endif %}
-  <form method="post" action="/login" class="space-y-4">
-    <div>
-      <label class="block text-sm font-medium mb-1">Correo electrónico</label>
-      <input type="email" name="email" required class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+<div class="max-w-md mx-auto mt-4 sm:mt-8">
+  <div class="bg-white rounded-2xl border border-zinc-200/80 p-7 sm:p-8">
+    <div class="mb-6">
+      <h1 class="font-display text-2xl font-bold tracking-tight text-zinc-900">
+        Iniciar sesión
+      </h1>
+      <p class="text-sm text-zinc-500 mt-1.5">
+        Accede a tu cuenta de pastor o administrador.
+      </p>
     </div>
-    <div>
-      <label class="block text-sm font-medium mb-1">Contraseña</label>
-      <input type="password" name="password" required class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+
+    {% if error %}
+      <div class="mb-5 bg-red-50 border border-red-200/80 text-red-700 text-sm px-4 py-3 rounded-xl">
+        {{ error }}
+      </div>
+    {% endif %}
+
+    <a
+      href="/auth/google"
+      class="w-full inline-flex items-center justify-center gap-2.5 bg-white hover:bg-zinc-50 text-zinc-800 border border-zinc-200/80 hover:border-zinc-300 font-medium text-sm px-4 py-2.5 rounded-xl transition-colors"
+    >
+      <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
+        <path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.3h6.45a5.52 5.52 0 0 1-2.39 3.62v3h3.87c2.26-2.08 3.56-5.15 3.56-8.65Z" />
+        <path fill="#34A853" d="M12 24c3.24 0 5.95-1.07 7.93-2.91l-3.87-3a7.17 7.17 0 0 1-10.67-3.77H1.4v3.09A12 12 0 0 0 12 24Z" />
+        <path fill="#FBBC05" d="M5.39 14.32A7.2 7.2 0 0 1 5.01 12c0-.81.14-1.59.38-2.32V6.59H1.4a12 12 0 0 0 0 10.82l3.99-3.09Z" />
+        <path fill="#EA4335" d="M12 4.77c1.76 0 3.34.61 4.58 1.8l3.44-3.44C17.95 1.19 15.24 0 12 0A12 12 0 0 0 1.4 6.59l3.99 3.09A7.15 7.15 0 0 1 12 4.77Z" />
+      </svg>
+      <span>Continuar con Google</span>
+    </a>
+
+    <div class="relative my-6">
+      <div class="absolute inset-0 flex items-center" aria-hidden="true">
+        <div class="w-full border-t border-zinc-200/80"></div>
+      </div>
+      <div class="relative flex justify-center text-xs">
+        <span class="bg-white px-3 text-zinc-400">o con tu correo</span>
+      </div>
     </div>
-    <button type="submit" class="w-full bg-slate-900 hover:bg-slate-800 text-white font-semibold py-2.5 rounded-lg text-sm">
-      Ingresar
-    </button>
-  </form>
+
+    <form method="post" action="/login" class="space-y-4">
+      <div>
+        <label for="login-email" class="block text-xs font-medium text-zinc-700 mb-1.5">
+          Correo electrónico
+        </label>
+        <input
+          id="login-email"
+          type="email"
+          name="email"
+          required
+          autocomplete="email"
+          placeholder="pastor@tuiglesia.co"
+          class="w-full bg-white border border-zinc-200/80 focus:border-zinc-400 rounded-xl px-3.5 py-2.5 text-sm text-zinc-900 placeholder-zinc-400 focus:outline-none transition-colors"
+        />
+      </div>
+
+      <div>
+        <label for="login-password" class="block text-xs font-medium text-zinc-700 mb-1.5">
+          Contraseña
+        </label>
+        <input
+          id="login-password"
+          type="password"
+          name="password"
+          required
+          autocomplete="current-password"
+          placeholder="••••••••"
+          class="w-full bg-white border border-zinc-200/80 focus:border-zinc-400 rounded-xl px-3.5 py-2.5 text-sm text-zinc-900 placeholder-zinc-400 focus:outline-none transition-colors"
+        />
+      </div>
+
+      <button
+        type="submit"
+        class="w-full bg-zinc-900 hover:bg-zinc-800 text-white font-medium py-2.5 rounded-xl text-sm transition-colors"
+      >
+        Ingresar
+      </button>
+    </form>
+
+    <p class="mt-6 pt-5 border-t border-zinc-100 text-center text-xs text-zinc-500">
+      ¿Aún no tienes cuenta?
+      <a href="/register" class="font-semibold text-zinc-900 hover:underline underline-offset-4">
+        Registra tu iglesia
+      </a>
+    </p>
+  </div>
 </div>
 {% endblock %}

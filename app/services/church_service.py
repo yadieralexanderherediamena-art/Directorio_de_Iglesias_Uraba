@@ -105,6 +105,7 @@ def create_church_with_pastor(
     pastor_user = User(
         email=pastor_email.strip().lower(),
         hashed_password=hash_password(pastor_password),
+        auth_provider="local",
         role=UserRole.PASTOR,
         church_id=church.id,
         is_active=True,
@@ -113,6 +114,56 @@ def create_church_with_pastor(
     db.commit()
     db.refresh(church)
     return church
+
+
+def register_pastor_with_draft_church(
+    db: Session,
+    *,
+    email: str,
+    pastor_name: str,
+    church_name: str,
+    municipality: str = "Apartadó",
+    address: str = "Por definir",
+    password: Optional[str] = None,
+    auth_provider: str = "local",
+    pastor_photo_url: Optional[str] = None,
+) -> User:
+    normalized_email = email.strip().lower()
+    existing_user = db.query(User).filter(User.email == normalized_email).first()
+    if existing_user:
+        raise ValueError("Este correo electrónico ya está registrado.")
+
+    clean_church_name = (church_name.strip() or f"Iglesia de {pastor_name.strip()}")[:150]
+    clean_municipality = (municipality.strip() or "Apartadó")[:80]
+    clean_address = (address.strip() or "Por definir")[:255]
+    clean_pastor_name = (pastor_name.strip() or normalized_email.split("@")[0])[:150]
+
+    church = Church(
+        name=clean_church_name,
+        slug=build_unique_slug(db, clean_church_name, clean_municipality),
+        delegation_name=None,
+        department="Antioquia",
+        municipality=clean_municipality,
+        address=clean_address,
+        pastor_name=clean_pastor_name,
+        pastor_photo_url=(pastor_photo_url.strip()[:500] if pastor_photo_url else None),
+        subscription_active=False,
+    )
+    db.add(church)
+    db.flush()
+
+    user = User(
+        email=normalized_email,
+        hashed_password=hash_password(password) if password else None,
+        auth_provider=auth_provider,
+        role=UserRole.PASTOR,
+        church_id=church.id,
+        is_active=True,
+    )
+    db.add(user)
+    db.commit()
+    db.refresh(user)
+    return user
 
 
 def update_church_profile(

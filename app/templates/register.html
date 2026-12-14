@@ -1,0 +1,161 @@
+{% extends "base.html" %}
+{% block title %}Registrar Iglesia – Directorio de Iglesias Urabá{% endblock %}
+
+{% block content %}
+<div class="max-w-md mx-auto mt-4 sm:mt-8">
+  <div class="bg-white rounded-2xl border border-zinc-200/80 p-7 sm:p-8">
+    <div class="mb-6">
+      <h1 class="font-display text-2xl font-bold tracking-tight text-zinc-900">
+        Crea tu cuenta de pastor
+      </h1>
+      <p class="text-sm text-zinc-500 mt-1.5">
+        Prepara el perfil de tu iglesia en borrador y actívalo cuando estés listo.
+      </p>
+    </div>
+
+    {% if error %}
+      <div class="mb-5 bg-red-50 border border-red-200/80 text-red-700 text-sm px-4 py-3 rounded-xl">
+        {{ error }}
+      </div>
+    {% endif %}
+
+    <a
+      href="/auth/google"
+      class="w-full inline-flex items-center justify-center gap-2.5 bg-white hover:bg-zinc-50 text-zinc-800 border border-zinc-200/80 hover:border-zinc-300 font-medium text-sm px-4 py-2.5 rounded-xl transition-colors"
+    >
+      <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
+        <path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.3h6.45a5.52 5.52 0 0 1-2.39 3.62v3h3.87c2.26-2.08 3.56-5.15 3.56-8.65Z" />
+        <path fill="#34A853" d="M12 24c3.24 0 5.95-1.07 7.93-2.91l-3.87-3a7.17 7.17 0 0 1-10.67-3.77H1.4v3.09A12 12 0 0 0 12 24Z" />
+        <path fill="#FBBC05" d="M5.39 14.32A7.2 7.2 0 0 1 5.01 12c0-.81.14-1.59.38-2.32V6.59H1.4a12 12 0 0 0 0 10.82l3.99-3.09Z" />
+        <path fill="#EA4335" d="M12 4.77c1.76 0 3.34.61 4.58 1.8l3.44-3.44C17.95 1.19 15.24 0 12 0A12 12 0 0 0 1.4 6.59l3.99 3.09A7.15 7.15 0 0 1 12 4.77Z" />
+      </svg>
+      <span>Continuar con Google</span>
+    </a>
+
+    <div class="relative my-6">
+      <div class="absolute inset-0 flex items-center" aria-hidden="true">
+        <div class="w-full border-t border-zinc-200/80"></div>
+      </div>
+      <div class="relative flex justify-center text-xs">
+        <span class="bg-white px-3 text-zinc-400">o regístrate con correo</span>
+      </div>
+    </div>
+
+    <form method="post" action="/register" class="space-y-4">
+      <div>
+        <label for="reg-church" class="block text-xs font-medium text-zinc-700 mb-1.5">
+          Nombre de la iglesia
+        </label>
+        <input
+          id="reg-church"
+          type="text"
+          name="church_name"
+          value="{{ form_data.get('church_name', '') if form_data is defined else '' }}"
+          required
+          placeholder="Ej. Iglesia Cristiana Nueva Vida"
+          class="w-full bg-white border border-zinc-200/80 focus:border-zinc-400 rounded-xl px-3.5 py-2.5 text-sm text-zinc-900 placeholder-zinc-400 focus:outline-none transition-colors"
+        />
+      </div>
+
+      <div>
+        <label for="reg-municipality" class="block text-xs font-medium text-zinc-700 mb-1.5">
+          Municipio en Urabá
+        </label>
+        <select
+          id="reg-municipality"
+          name="municipality"
+          required
+          class="w-full bg-white border border-zinc-200/80 focus:border-zinc-400 rounded-xl px-3.5 py-2.5 text-sm text-zinc-900 focus:outline-none transition-colors"
+        >
+          {% set selected_mun = form_data.get('municipality', 'Apartadó') if form_data is defined else 'Apartadó' %}
+          {% for mun in municipalities %}
+            <option value="{{ mun }}" {% if selected_mun == mun %}selected{% endif %}>{{ mun }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div>
+        <label for="reg-pastor" class="block text-xs font-medium text-zinc-700 mb-1.5">
+          Nombre del pastor o líder
+        </label>
+        <input
+          id="reg-pastor"
+          type="text"
+          name="pastor_name"
+          value="{{ form_data.get('pastor_name', '') if form_data is defined else '' }}"
+          required
+          placeholder="Ej. Pastor Carlos Mena"
+          class="w-full bg-white border border-zinc-200/80 focus:border-zinc-400 rounded-xl px-3.5 py-2.5 text-sm text-zinc-900 placeholder-zinc-400 focus:outline-none transition-colors"
+        />
+      </div>
+
+      <div>
+        <label for="reg-email" class="block text-xs font-medium text-zinc-700 mb-1.5">
+          Correo electrónico
+        </label>
+        <input
+          id="reg-email"
+          type="email"
+          name="email"
+          value="{{ form_data.get('email', '') if form_data is defined else '' }}"
+          required
+          autocomplete="email"
+          placeholder="pastor@tuiglesia.co"
+          class="w-full bg-white border border-zinc-200/80 focus:border-zinc-400 rounded-xl px-3.5 py-2.5 text-sm text-zinc-900 placeholder-zinc-400 focus:outline-none transition-colors"
+        />
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div>
+          <label for="reg-password" class="block text-xs font-medium text-zinc-700 mb-1.5">
+            Contraseña
+          </label>
+          <input
+            id="reg-password"
+            type="password"
+            name="password"
+            required
+            minlength="8"
+            autocomplete="new-password"
+            placeholder="Mín. 8 caracteres"
+            class="w-full bg-white border border-zinc-200/80 focus:border-zinc-400 rounded-xl px-3.5 py-2.5 text-sm text-zinc-900 placeholder-zinc-400 focus:outline-none transition-colors"
+          />
+        </div>
+        <div>
+          <label for="reg-password-confirm" class="block text-xs font-medium text-zinc-700 mb-1.5">
+            Confirmar
+          </label>
+          <input
+            id="reg-password-confirm"
+            type="password"
+            name="password_confirm"
+            required
+            minlength="8"
+            autocomplete="new-password"
+            placeholder="Repite tu clave"
+            class="w-full bg-white border border-zinc-200/80 focus:border-zinc-400 rounded-xl px-3.5 py-2.5 text-sm text-zinc-900 placeholder-zinc-400 focus:outline-none transition-colors"
+          />
+        </div>
+      </div>
+
+      <p class="text-[11px] text-zinc-500 leading-relaxed">
+        Tu iglesia se creará en modo borrador (oculta en el directorio público) para que puedas configurar horarios, fotos y prédicas antes de activar tu suscripción.
+      </p>
+
+      <button
+        type="submit"
+        class="w-full bg-zinc-900 hover:bg-zinc-800 text-white font-medium py-2.5 rounded-xl text-sm transition-colors"
+      >
+        Crear cuenta y configurar iglesia
+      </button>
+    </form>
+
+    <p class="mt-6 pt-5 border-t border-zinc-100 text-center text-xs text-zinc-500">
+      ¿Ya tienes cuenta?
+      <a href="/login" class="font-semibold text-zinc-900 hover:underline underline-offset-4">
+        Inicia sesión
+      </a>
+    </p>
+  </div>
+</div>
+{% endblock %}
