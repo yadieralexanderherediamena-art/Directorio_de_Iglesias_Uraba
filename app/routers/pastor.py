@@ -1,8 +1,10 @@
 import colorsys
 import io
+import re
 from collections import Counter
 from pathlib import Path
-from typing import List, Optional
+from typing import Dict, List, Optional
+from urllib.parse import urlencode
 import uuid
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
@@ -13,7 +15,7 @@ from sqlalchemy.orm import Session, joinedload
 
 from app.core.config import settings
 from app.core.database import get_db
-from app.core.security import require_pastor
+from app.core.security import require_pastor, sanitize_maps_embed_url
 from app.models.entities import Church, Schedule, ScheduleType, Sermon, User, VisitRequest
 from app.services.church_service import add_schedule, add_sermon, update_church_profile
 
@@ -78,6 +80,81 @@ def _extract_dominant_color(image_bytes: bytes) -> str:
         return "#f59e0b"
 
 
+def _clean_maps_embed_url(raw_value: str) -> Optional[str]:
+    """Extrae automáticamente la URL del atributo src si el pastor pega un <iframe> de Google Maps."""
+    cleaned = (raw_value or "").strip()
+    if not cleaned:
+        return None
+    if "<iframe" in cleaned.lower():
+        iframe_src = re.search(r'src\s*=\s*["\']([^"\']+)["\']', cleaned, flags=re.IGNORECASE)
+        if not iframe_src:
+            raise ValueError(
+                "No se encontró la URL en el código <iframe>. Copia el código completo desde Google Maps → Incorporar un mapa."
+            )
+        cleaned = iframe_src.group(1).strip()
+
+    sanitized = sanitize_maps_embed_url(cleaned)
+    if not sanitized:
+        raise ValueError(
+            "Enlace de Google Maps no válido. Usa Compartir → Incorporar un mapa y pega el enlace o el código <iframe>."
+        )
+    return sanitized
+
+
+def _calculate_profile_completion(church: Church) -> Dict[str, object]:
+    """Calcula el porcentaje de completitud del perfil de la iglesia y qué campos faltan."""
+    address_val = (church.address or "").strip()
+    items = [
+        {
+            "key": "logo",
+            "label": "Logo de la iglesia",
+            "done": bool((church.logo_url or "").strip()),
+            "tab": "tab-profile",
+        },
+        {
+            "key": "description",
+            "label": "Descripción",
+            "done": bool((church.description or "").strip()),
+            "tab": "tab-profile",
+        },
+        {
+            "key": "address",
+            "label": "Dirección física",
+            "done": bool(address_val and address_val.lower() != "por definir"),
+            "tab": "tab-profile",
+        },
+        {
+            "key": "maps",
+            "label": "Mapa de Google Maps",
+            "done": bool((church.maps_embed_url or "").strip()),
+            "tab": "tab-profile",
+        },
+        {
+            "key": "contact",
+            "label": "Teléfono / WhatsApp",
+            "done": bool((church.pastor_contact or "").strip()),
+            "tab": "tab-profile",
+        },
+        {
+            "key": "schedules",
+            "label": "Al menos 1 horario",
+            "done": len(church.schedules) > 0,
+            "tab": "tab-schedules",
+        },
+    ]
+    completed_count = sum(1 for item in items if item["done"])
+    total_count = len(items)
+    percentage = round((completed_count / total_count) * 100) if total_count else 0
+    return {
+        "percentage": percentage,
+        "completed_count": completed_count,
+        "total_count": total_count,
+        "is_complete": completed_count == total_count,
+        "items": items,
+        "missing": [item for item in items if not item["done"]],
+    }
+
+
 @router.get("", response_class=HTMLResponse)
 def pastor_dashboard(
     request: Request,
@@ -87,6 +164,8 @@ def pastor_dashboard(
     current_user: User = Depends(require_pastor),
 ):
     church = _get_pastor_church(db, current_user)
+    profile_completion = _calculate_profile_completion(church)
+    public_url = f"{str(request.base_url).rstrip('/')}/iglesia/{church.slug}"
     return templates.TemplateResponse(
         request,
         "pastor_dashboard.html",
@@ -94,6 +173,8 @@ def pastor_dashboard(
             "church": church,
             "current_user": current_user,
             "schedule_types": [t.value for t in ScheduleType],
+            "profile_completion": profile_completion,
+            "public_url": public_url,
             "msg": msg,
             "error": error,
             "payment": {
@@ -157,7 +238,17 @@ async def pastor_update_profile(
     except ValueError as exc:
         return RedirectResponse(url=f"/pastor?tab=tab-profile&error={str(exc)}", status_code=303)
 
-    final_maps_url = maps_embed_url.strip() if maps_embed_url.strip() else (church.maps_embed_url or "")
+    raw_maps = maps_embed_url.strip()
+    if raw_maps:
+        try:
+            final_maps_url = _clean_maps_embed_url(raw_maps) or ""
+        except ValueError as exc:
+            return RedirectResponse(
+                url=f"/pastor?{urlencode({'tab': 'tab-profile', 'error': str(exc)})}",
+                status_code=303,
+            )
+    else:
+        final_maps_url = church.maps_embed_url or ""
 
     update_church_profile(
         db,

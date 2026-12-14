@@ -203,3 +203,80 @@ def test_google_oauth_callback_creates_draft_and_reuses_existing_user(client, db
     assert res2.headers["location"] == "/pastor"
     assert db_session.query(Church).count() == 1
     assert client.get("/pastor").status_code == 200
+
+
+def test_pastor_dashboard_completion_draft_banner_and_maps_iframe_cleanup(client, db_session):
+    from app.models.entities import Church, User
+
+    # Registrar pastor nuevo en modo borrador
+    reg = client.post(
+        "/register",
+        data={
+            "church_name": "Iglesia Monte de Sion",
+            "municipality": "Carepa",
+            "pastor_name": "Pastor Mateo Ríos",
+            "email": "mateo.rios@test.co",
+            "password": "Password123!",
+            "password_confirm": "Password123!",
+        },
+        follow_redirects=False,
+    )
+    assert reg.status_code == 303
+
+    # 1. Dashboard en borrador: muestra banner de borrador, 0% completitud y acciones rápidas
+    dash = client.get("/pastor")
+    assert dash.status_code == 200
+    assert "modo borrador" in dash.text
+    assert "Copiar enlace público" in dash.text
+    assert "Ver mi página" in dash.text
+    assert "0%" in dash.text
+    assert "Logo de la iglesia" in dash.text
+    assert "Al menos 1 horario" in dash.text
+
+    # 2. Guardar perfil pegando un <iframe> completo de Google Maps
+    iframe_code = (
+        '<iframe src="https://www.google.com/maps/embed?pb=!1m18!1m12!test123" '
+        'width="600" height="450" style="border:0;" allowfullscreen="" loading="lazy"></iframe>'
+    )
+    save_res = client.post(
+        "/pastor/profile",
+        data={
+            "address": "Calle 80 # 65-10",
+            "description": "Congregación familiar en Carepa.",
+            "announcements": "",
+            "maps_embed_url": iframe_code,
+            "youtube_channel_url": "",
+            "pastor_name": "Pastor Mateo Ríos",
+            "pastor_bio": "",
+            "pastor_years_ministry": "5",
+            "pastor_contact": "3125550000",
+            "pastor_delegations": "",
+            "primary_color": "#0ea5e9",
+        },
+        follow_redirects=False,
+    )
+    assert save_res.status_code == 303
+
+    user = db_session.query(User).filter(User.email == "mateo.rios@test.co").first()
+    church = db_session.query(Church).filter(Church.id == user.church_id).first()
+    db_session.refresh(church)
+    assert church.maps_embed_url == "https://www.google.com/maps/embed?pb=!1m18!1m12!test123"
+
+    # 3. Agregar 1 horario y un logo -> debe llegar al 100% de completitud
+    client.post(
+        "/pastor/schedules",
+        data={
+            "category": "Culto",
+            "day_of_week": "Domingo",
+            "time_range": "9:00 AM - 11:30 AM",
+            "notes": "Culto dominical",
+        },
+        follow_redirects=False,
+    )
+    church.logo_url = "/static/uploads/test-logo.png"
+    db_session.commit()
+
+    dash_complete = client.get("/pastor")
+    assert dash_complete.status_code == 200
+    assert "100%" in dash_complete.text
+    assert "Perfil completo" in dash_complete.text
