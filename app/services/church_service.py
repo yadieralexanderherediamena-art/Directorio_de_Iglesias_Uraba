@@ -1,4 +1,5 @@
 import re
+import unicodedata
 from typing import Dict, List, Optional
 
 from sqlalchemy import func, or_
@@ -7,6 +8,8 @@ from sqlalchemy.orm import Session, joinedload
 from app.core.config import settings
 from app.core.security import extract_youtube_id, hash_password, sanitize_maps_embed_url
 from app.models.entities import Church, Schedule, ScheduleType, Sermon, User, UserRole
+
+DEFAULT_DRAFT_CHURCH_NAME = "Mi Iglesia (por configurar)"
 
 URABA_MUNICIPALITIES = [
     "Turbo",
@@ -18,24 +21,34 @@ URABA_MUNICIPALITIES = [
     "San Pedro de Urabá",
     "San Juan de Urabá",
     "Arboletes",
-    "Murindó",
     "Vigía del Fuerte",
+    "Murindó",
 ]
 
 
 def slugify(text: str) -> str:
-    slug = re.sub(r"[^a-zA-Z0-9]+", "-", text.lower()).strip("-")
+    normalized = unicodedata.normalize("NFKD", text).encode("ascii", "ignore").decode("ascii")
+    slug = re.sub(r"[^a-zA-Z0-9]+", "-", normalized.lower()).strip("-")
     return slug or "iglesia"
 
 
-def build_unique_slug(db: Session, name: str, municipality: str) -> str:
+def build_unique_slug(
+    db: Session,
+    name: str,
+    municipality: str,
+    exclude_church_id: Optional[int] = None,
+) -> str:
     base = slugify(f"{name}-{municipality}")
     candidate = base
     counter = 1
-    while db.query(Church).filter(Church.slug == candidate).first():
+    while True:
+        query = db.query(Church).filter(Church.slug == candidate)
+        if exclude_church_id is not None:
+            query = query.filter(Church.id != exclude_church_id)
+        if not query.first():
+            return candidate
         candidate = f"{base}-{counter}"
         counter += 1
-    return candidate
 
 
 def list_active_churches(

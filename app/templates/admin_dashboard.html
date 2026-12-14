@@ -1,196 +1,299 @@
 {% extends "base.html" %}
-{% block title %}Centro de Control – Super-Admin{% endblock %}
+{% block title %}Administración – Directorio de Iglesias Urabá{% endblock %}
 
 {% block content %}
-<!-- Cabecera Ejecutiva Super-Admin -->
-<section class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-slate-950 via-slate-900 to-slate-800 text-white p-6 sm:p-8 mb-6 shadow-lg border border-slate-800">
-  <div class="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-4">
-    <div>
-      <div class="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-widest text-amber-400 bg-amber-500/10 border border-amber-400/20 px-3 py-1 rounded-full mb-2">
-        <span class="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse"></span>
-        Centro de Control · Super-Admin
-      </div>
-      <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight">Administración General</h1>
-      <p class="text-xs sm:text-sm text-slate-400 mt-1">Gestiona iglesias afiliadas, cuentas pastorales y estado de suscripciones mensuales.</p>
-    </div>
-    <button
-      type="button"
-      onclick="openCreateModal()"
-      class="inline-flex items-center justify-center gap-2 bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-sm px-5 py-3 rounded-xl transition shadow-md shrink-0"
-    >
-      <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
-        <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/>
-      </svg>
-      <span>Nueva Iglesia</span>
-    </button>
+{% set auth_map = church_auth if church_auth is defined else {} %}
+{% set init_q = q if q is defined else '' %}
+{% set init_mun = selected_municipality if selected_municipality is defined else '' %}
+{% set init_status = selected_status if selected_status is defined else 'ALL' %}
+
+<!-- Cabecera Editorial Super-Admin -->
+<section class="mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+  <div>
+    <h1 class="font-display text-2xl sm:text-3xl font-bold tracking-tight text-zinc-900">
+      Panel de administración
+    </h1>
+    <p class="text-sm text-zinc-500 mt-1">
+      Control de iglesias registradas, activación de suscripciones y actividad del directorio.
+    </p>
   </div>
+
+  <button
+    type="button"
+    onclick="openCreateModal()"
+    class="inline-flex items-center justify-center gap-2 bg-zinc-900 hover:bg-zinc-800 text-white font-medium text-sm px-4 py-2.5 rounded-xl transition-colors shrink-0"
+  >
+    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+      <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+    </svg>
+    <span>Nueva iglesia</span>
+  </button>
 </section>
 
 <!-- Alertas -->
 {% if msg %}
-  <div class="mb-5 bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm font-semibold px-4 py-3 rounded-xl flex items-center justify-between">
+  <div class="mb-5 bg-emerald-50 border border-emerald-200/80 text-emerald-800 text-sm px-4 py-3 rounded-xl flex items-center gap-2">
+    <svg class="w-4 h-4 text-emerald-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+      <path stroke-linecap="round" stroke-linejoin="round" d="m4.5 12.75 6 6 9-13.5" />
+    </svg>
     <span>{{ msg }}</span>
   </div>
 {% endif %}
 {% if error %}
-  <div class="mb-5 bg-red-50 border border-red-200 text-red-700 text-sm font-semibold px-4 py-3 rounded-xl">
+  <div class="mb-5 bg-red-50 border border-red-200/80 text-red-700 text-sm px-4 py-3 rounded-xl">
     {{ error }}
   </div>
 {% endif %}
 
-<!-- Tarjetas KPI -->
-<div class="grid grid-cols-2 lg:grid-cols-5 gap-4 mb-8">
-  <div class="bg-white border border-slate-200/90 rounded-2xl p-4 shadow-sm">
-    <div class="flex items-center justify-between text-slate-400 mb-2">
-      <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Total</span>
-      <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-        <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 21h16.5M4.5 3h15M5.25 3v18m13.5-18v18M9 6.75h1.5m-1.5 3h1.5m-1.5 3h1.5m3-6H15m-1.5 3H15m-1.5 3H15"/>
-      </svg>
-    </div>
-    <p class="text-2xl font-extrabold text-slate-900">{{ stats.total_churches }}</p>
-    <p class="text-[11px] text-slate-400 mt-0.5">Iglesias registradas</p>
+<!-- 4 Tarjetas KPI Superiores -->
+<section class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+  <div class="bg-white border border-zinc-200/80 rounded-2xl p-5">
+    <p class="text-xs font-medium text-zinc-500">Iglesias registradas</p>
+    <p class="font-display text-3xl font-bold tracking-tight text-zinc-900 mt-2">
+      {{ stats.total_churches }}
+    </p>
+    <p class="text-xs text-zinc-400 mt-1">Total en el sistema</p>
   </div>
 
-  <div class="bg-white border border-slate-200/90 rounded-2xl p-4 shadow-sm">
-    <div class="flex items-center justify-between text-emerald-500 mb-2">
-      <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Activas</span>
-      <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-        <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
-      </svg>
+  <div class="bg-white border border-zinc-200/80 rounded-2xl p-5">
+    <div class="flex items-center justify-between gap-2">
+      <p class="text-xs font-medium text-zinc-500">Iglesias activas</p>
+      <span class="w-2 h-2 rounded-full bg-emerald-500" aria-hidden="true"></span>
     </div>
-    <p class="text-2xl font-extrabold text-emerald-600">{{ stats.active_churches }}</p>
-    <p class="text-[11px] text-slate-400 mt-0.5">Visibles al público</p>
+    <p class="font-display text-3xl font-bold tracking-tight text-zinc-900 mt-2">
+      {{ stats.active_churches }}
+    </p>
+    <p class="text-xs text-zinc-400 mt-1">Suscripción activa · públicas</p>
   </div>
 
-  <div class="bg-white border border-slate-200/90 rounded-2xl p-4 shadow-sm">
-    <div class="flex items-center justify-between text-red-500 mb-2">
-      <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Suspendidas</span>
-      <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-        <path stroke-linecap="round" stroke-linejoin="round" d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636"/>
-      </svg>
+  <div class="bg-white border border-zinc-200/80 rounded-2xl p-5">
+    <div class="flex items-center justify-between gap-2">
+      <p class="text-xs font-medium text-zinc-500">En borrador</p>
+      <span class="w-2 h-2 rounded-full bg-amber-500" aria-hidden="true"></span>
     </div>
-    <p class="text-2xl font-extrabold text-red-600">{{ stats.suspended_churches }}</p>
-    <p class="text-[11px] text-slate-400 mt-0.5">Pendientes de pago</p>
+    <p class="font-display text-3xl font-bold tracking-tight text-zinc-900 mt-2">
+      {{ stats.suspended_churches }}
+    </p>
+    <p class="text-xs text-zinc-400 mt-1">Pendientes de pago · ocultas</p>
   </div>
 
-  <div class="bg-white border border-slate-200/90 rounded-2xl p-4 shadow-sm">
-    <div class="flex items-center justify-between text-blue-500 mb-2">
-      <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Cobertura</span>
-      <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-        <path stroke-linecap="round" stroke-linejoin="round" d="M15 10.5a3 3 0 11-6 0 3 3 0 016 0z"/>
-        <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1115 0z"/>
-      </svg>
-    </div>
-    <p class="text-2xl font-extrabold text-slate-900">{{ stats.municipalities_covered }}</p>
-    <p class="text-[11px] text-slate-400 mt-0.5">Municipios activos</p>
+  <div class="bg-white border border-zinc-200/80 rounded-2xl p-5">
+    <p class="text-xs font-medium text-zinc-500">Solicitudes de visita</p>
+    <p class="font-display text-3xl font-bold tracking-tight text-zinc-900 mt-2">
+      {{ stats.total_visit_requests if stats.total_visit_requests is defined else 0 }}
+    </p>
+    <p class="text-xs text-zinc-400 mt-1">Total registradas en el directorio</p>
   </div>
+</section>
 
-  <div class="col-span-2 lg:col-span-1 bg-slate-900 text-white rounded-2xl p-4 shadow-md border border-slate-800">
-    <div class="flex items-center justify-between text-amber-400 mb-2">
-      <span class="text-xs font-bold uppercase tracking-wider text-amber-400">MRR Estimado</span>
-      <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-        <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v12m-3-2.818l.879.659c1.171.879 3.07.879 4.242 0 1.172-.879 1.172-2.303 0-3.182C13.536 12.219 12.768 12 12 12c-.725 0-1.45-.22-2.003-.659-1.106-.879-1.106-2.303 0-3.182s2.9-.879 4.006 0l.415.33M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
-      </svg>
-    </div>
-    <p class="text-xl font-extrabold text-white">${{ "{:,}".format(stats.estimated_mrr_cop) }}</p>
-    <p class="text-[11px] text-slate-400 mt-0.5">COP / mes activo</p>
-  </div>
-</div>
-
-<!-- Tabla de Iglesias con Buscador y Filtros -->
-<section class="bg-white rounded-3xl border border-slate-200/90 shadow-sm overflow-hidden">
-  <div class="p-5 border-b border-slate-100 flex flex-col md:flex-row md:items-center justify-between gap-3">
-    <div>
-      <h2 class="text-base font-extrabold text-slate-900">Directorio de Iglesias Afiliadas</h2>
-      <p class="text-xs text-slate-500">Activa o suspende perfiles públicos en tiempo real según el estado de su mensualidad.</p>
-    </div>
-
-    <div class="flex flex-wrap items-center gap-2">
-      <div class="relative">
-        <svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-4.35-4.35M17 11A6 6 0 115 11a6 6 0 0112 0z"/>
-        </svg>
-        <input
-          type="text"
-          id="admin-search"
-          placeholder="Buscar iglesia, pastor o municipio..."
-          class="pl-9 pr-3 py-1.5 text-xs border border-slate-200 rounded-xl bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-amber-500 w-56"
-        />
+<!-- Tabla de Iglesias con Buscador y Filtros Rápidos -->
+<section class="bg-white rounded-2xl border border-zinc-200/80 overflow-hidden">
+  <!-- Barra de búsqueda y filtros -->
+  <div class="p-4 sm:p-5 border-b border-zinc-100 space-y-3">
+    <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+      <div>
+        <h2 class="font-display text-base font-semibold text-zinc-900">
+          Iglesias del directorio
+        </h2>
+        <p class="text-xs text-zinc-500 mt-0.5">
+          Activa o pausa la publicación en 1 clic tras verificar pagos por Nequi o transferencia.
+        </p>
       </div>
-      <div class="flex bg-slate-100 p-1 rounded-xl text-xs font-bold">
-        <button type="button" data-status="ALL" class="status-filter bg-white text-slate-900 shadow-sm px-3 py-1 rounded-lg transition">Todas</button>
-        <button type="button" data-status="ACTIVE" class="status-filter text-slate-500 hover:text-slate-900 px-3 py-1 rounded-lg transition">Activas</button>
-        <button type="button" data-status="SUSPENDED" class="status-filter text-slate-500 hover:text-slate-900 px-3 py-1 rounded-lg transition">Suspendidas</button>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <!-- Buscador -->
+        <div class="relative flex-1 sm:flex-initial">
+          <svg class="w-4 h-4 text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="m21 21-4.35-4.35m0 0A7.5 7.5 0 1 0 5.15 5.15a7.5 7.5 0 0 0 11.5 11.5Z" />
+          </svg>
+          <input
+            type="text"
+            id="admin-search"
+            value="{{ init_q }}"
+            placeholder="Buscar iglesia, pastor o correo..."
+            class="pl-9 pr-3 py-2 text-xs bg-white border border-zinc-200/80 focus:border-zinc-400 rounded-xl text-zinc-900 placeholder-zinc-400 focus:outline-none w-full sm:w-60 transition-colors"
+          />
+        </div>
+
+        <!-- Filtro por municipio -->
+        <select
+          id="admin-municipality"
+          aria-label="Filtrar por municipio"
+          class="py-2 px-3 text-xs bg-white border border-zinc-200/80 focus:border-zinc-400 rounded-xl text-zinc-700 focus:outline-none transition-colors"
+        >
+          <option value="">Todos los municipios</option>
+          {% for m in municipalities %}
+            <option value="{{ m }}" {% if init_mun == m %}selected{% endif %}>{{ m }}</option>
+          {% endfor %}
+        </select>
+
+        <!-- Filtro por estado -->
+        <div class="inline-flex bg-zinc-100 p-1 rounded-xl text-xs font-medium">
+          <button
+            type="button"
+            data-status="ALL"
+            class="status-filter px-3 py-1 rounded-lg transition-colors {{ 'bg-white text-zinc-900 border border-zinc-200/80' if init_status == 'ALL' else 'text-zinc-500 hover:text-zinc-900' }}"
+          >
+            Todas
+          </button>
+          <button
+            type="button"
+            data-status="ACTIVE"
+            class="status-filter px-3 py-1 rounded-lg transition-colors {{ 'bg-white text-zinc-900 border border-zinc-200/80' if init_status == 'ACTIVE' else 'text-zinc-500 hover:text-zinc-900' }}"
+          >
+            Activas
+          </button>
+          <button
+            type="button"
+            data-status="PENDING"
+            class="status-filter px-3 py-1 rounded-lg transition-colors {{ 'bg-white text-zinc-900 border border-zinc-200/80' if init_status == 'PENDING' else 'text-zinc-500 hover:text-zinc-900' }}"
+          >
+            Pendientes
+          </button>
+        </div>
       </div>
+    </div>
+
+    <div class="flex items-center justify-between text-xs text-zinc-400 pt-1">
+      <p>
+        Mostrando <span id="visible-count" class="font-medium text-zinc-700">{{ churches|length }}</span> de {{ churches|length }} {{ 'iglesia' if churches|length == 1 else 'iglesias' }}
+      </p>
+      <button
+        type="button"
+        id="reset-filters-btn"
+        onclick="resetFilters()"
+        class="hidden text-xs font-medium text-zinc-700 hover:text-zinc-900 underline underline-offset-4"
+      >
+        Limpiar filtros
+      </button>
     </div>
   </div>
 
+  <!-- Tabla -->
   <div class="overflow-x-auto">
     <table class="w-full text-sm text-left">
-      <thead class="bg-slate-50 text-slate-500 text-[11px] font-bold uppercase tracking-wider border-b border-slate-100">
+      <thead class="bg-zinc-50/70 text-zinc-500 text-xs font-medium border-b border-zinc-100">
         <tr>
-          <th class="py-3.5 px-5">Iglesia / Delegación</th>
-          <th class="py-3.5 px-4">Municipio</th>
-          <th class="py-3.5 px-4">Pastor</th>
-          <th class="py-3.5 px-4">Suscripción</th>
-          <th class="py-3.5 px-5 text-right">Acciones</th>
+          <th class="py-3 px-5 font-medium">Iglesia</th>
+          <th class="py-3 px-4 font-medium">Municipio</th>
+          <th class="py-3 px-4 font-medium">Pastor y acceso</th>
+          <th class="py-3 px-4 font-medium">Suscripción</th>
+          <th class="py-3 px-5 text-right font-medium">Acciones</th>
         </tr>
       </thead>
-      <tbody class="divide-y divide-slate-100" id="churches-tbody">
+      <tbody class="divide-y divide-zinc-100" id="churches-tbody">
         {% for c in churches %}
+        {% set info = auth_map.get(c.id, {'provider': 'local', 'email': ''}) %}
+        {% set is_google = (info.provider == 'google') %}
         <tr
-          class="church-row hover:bg-slate-50/80 transition"
-          data-search="{{ (c.name ~ ' ' ~ c.municipality ~ ' ' ~ c.pastor_name ~ ' ' ~ (c.delegation_name or ''))|lower }}"
-          data-status="{{ 'ACTIVE' if c.subscription_active else 'SUSPENDED' }}"
+          class="church-row hover:bg-zinc-50/60 transition-colors"
+          data-search="{{ (c.name ~ ' ' ~ c.municipality ~ ' ' ~ c.pastor_name ~ ' ' ~ (c.delegation_name or '') ~ ' ' ~ (info.email or ''))|lower }}"
+          data-municipality="{{ c.municipality|lower }}"
+          data-status="{{ 'ACTIVE' if c.subscription_active else 'PENDING' }}"
         >
+          <!-- Iglesia -->
           <td class="py-4 px-5">
-            <div class="flex items-center gap-3">
-              {% if c.gallery_list %}
-                <img src="{{ c.gallery_list[0] }}" alt="" class="w-10 h-10 rounded-xl object-cover border border-slate-200 shrink-0" />
+            <div class="flex items-center gap-3 min-w-0">
+              {% if c.logo_url %}
+                <img src="{{ c.logo_url }}" alt="" class="w-10 h-10 rounded-xl object-contain bg-white border border-zinc-200/80 p-1 shrink-0" />
+              {% elif c.gallery_list %}
+                <img src="{{ c.gallery_list[0] }}" alt="" class="w-10 h-10 rounded-xl object-cover border border-zinc-200/80 shrink-0" />
               {% else %}
-                <div class="w-10 h-10 rounded-xl bg-slate-900 text-amber-400 flex items-center justify-center text-xs font-extrabold shrink-0">
+                <div class="w-10 h-10 rounded-xl bg-zinc-100 border border-zinc-200/80 text-zinc-700 flex items-center justify-center font-display text-xs font-semibold shrink-0">
                   {{ c.name[:2]|upper }}
                 </div>
               {% endif %}
-              <div>
-                <p class="font-bold text-slate-900 leading-tight">{{ c.name }}</p>
-                <p class="text-xs text-slate-500">{{ c.delegation_name or c.address }}</p>
+              <div class="min-w-0">
+                <p class="font-medium text-zinc-900 leading-snug truncate max-w-[240px]">{{ c.name }}</p>
+                <p class="text-xs text-zinc-500 truncate max-w-[240px]">{{ c.delegation_name or c.address }}</p>
               </div>
             </div>
           </td>
-          <td class="py-4 px-4">
-            <span class="inline-block bg-slate-100 text-slate-700 text-xs font-semibold px-2.5 py-1 rounded-lg">
+
+          <!-- Municipio -->
+          <td class="py-4 px-4 whitespace-nowrap">
+            <span class="inline-block bg-zinc-100 text-zinc-700 text-xs font-medium px-2.5 py-1 rounded-lg">
               {{ c.municipality }}
             </span>
           </td>
-          <td class="py-4 px-4 text-slate-700 font-medium">{{ c.pastor_name }}</td>
+
+          <!-- Pastor y proveedor de acceso -->
           <td class="py-4 px-4">
-            {% if c.subscription_active %}
-              <span class="inline-flex items-center gap-1.5 bg-emerald-50 border border-emerald-200 text-emerald-700 px-2.5 py-1 rounded-full text-xs font-bold">
-                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Activa
-              </span>
-            {% else %}
-              <span class="inline-flex items-center gap-1.5 bg-red-50 border border-red-200 text-red-700 px-2.5 py-1 rounded-full text-xs font-bold">
-                <span class="w-1.5 h-1.5 rounded-full bg-red-500"></span> Suspendida
-              </span>
-            {% endif %}
-          </td>
-          <td class="py-4 px-5 text-right">
-            <div class="inline-flex items-center gap-2">
-              {% if c.subscription_active %}
-                <a href="/iglesia/{{ c.slug }}" target="_blank" title="Ver perfil público" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-900 hover:bg-slate-100 transition">
-                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 6H5.25A2.25 2.25 0 003 8.25v10.5A2.25 2.25 0 005.25 21h10.5A2.25 2.25 0 0018 18.75V10.5m-10.5 6L21 3m0 0h-5.25M21 3v5.25"/>
-                  </svg>
-                </a>
+            <div class="flex flex-col gap-1">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="text-sm font-medium text-zinc-800">{{ c.pastor_name }}</span>
+                {% if is_google %}
+                  <span class="inline-flex items-center gap-1 text-[11px] font-medium bg-white border border-zinc-200/80 text-zinc-700 px-2 py-0.5 rounded-full">
+                    <svg class="w-3 h-3 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
+                      <path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.3h6.45a5.52 5.52 0 0 1-2.39 3.62v3h3.87c2.26-2.08 3.56-5.15 3.56-8.65Z" />
+                      <path fill="#34A853" d="M12 24c3.24 0 5.95-1.07 7.93-2.91l-3.87-3a7.17 7.17 0 0 1-10.67-3.77H1.4v3.09A12 12 0 0 0 12 24Z" />
+                      <path fill="#FBBC05" d="M5.39 14.32A7.2 7.2 0 0 1 5.01 12c0-.81.14-1.59.38-2.32V6.59H1.4a12 12 0 0 0 0 10.82l3.99-3.09Z" />
+                      <path fill="#EA4335" d="M12 4.77c1.76 0 3.34.61 4.58 1.8l3.44-3.44C17.95 1.19 15.24 0 12 0A12 12 0 0 0 1.4 6.59l3.99 3.09A7.15 7.15 0 0 1 12 4.77Z" />
+                    </svg>
+                    Google
+                  </span>
+                {% else %}
+                  <span class="inline-flex items-center gap-1 text-[11px] font-medium bg-zinc-100 text-zinc-600 px-2 py-0.5 rounded-full">
+                    <svg class="w-3 h-3 shrink-0 text-zinc-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M21.75 6.75v10.5a2.25 2.25 0 0 1-2.25 2.25h-15a2.25 2.25 0 0 1-2.25-2.25V6.75m19.5 0A2.25 2.25 0 0 0 19.5 4.5h-15a2.25 2.25 0 0 0-2.25 2.25m19.5 0v.243a2.25 2.25 0 0 1-1.07 1.916l-7.5 4.615a2.25 2.25 0 0 1-2.36 0L3.32 8.91a2.25 2.25 0 0 1-1.07-1.916V6.75" />
+                    </svg>
+                    Correo
+                  </span>
+                {% endif %}
+              </div>
+              {% if info.email %}
+                <span class="text-xs text-zinc-400 truncate max-w-[220px]">{{ info.email }}</span>
               {% endif %}
-              <form method="post" action="/admin/churches/{{ c.id }}/toggle" class="inline">
-                <button class="text-xs font-bold px-3 py-1.5 rounded-lg transition {{ 'bg-amber-100 hover:bg-amber-200 text-amber-900' if c.subscription_active else 'bg-emerald-600 hover:bg-emerald-500 text-white' }}">
-                  {{ "Suspender" if c.subscription_active else "Activar" }}
-                </button>
-              </form>
-              <form method="post" action="/admin/churches/{{ c.id }}/delete" class="inline" onsubmit="return confirm('¿Seguro que deseas eliminar {{ c.name }} y la cuenta de su pastor? Esta acción no se puede deshacer.');">
-                <button class="text-xs font-bold px-3 py-1.5 rounded-lg bg-red-50 hover:bg-red-100 text-red-700 transition">
+            </div>
+          </td>
+
+          <!-- Interruptor de suscripción en 1 clic -->
+          <td class="py-4 px-4 whitespace-nowrap">
+            <form method="post" action="/admin/churches/{{ c.id }}/toggle" class="inline-flex items-center">
+              <button
+                type="submit"
+                role="switch"
+                aria-checked="{{ 'true' if c.subscription_active else 'false' }}"
+                title="{{ 'Pausar suscripción (ocultar del directorio)' if c.subscription_active else 'Activar suscripción (publicar en el directorio)' }}"
+                class="group inline-flex items-center gap-2.5 focus:outline-none"
+              >
+                <span class="relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors {{ 'bg-emerald-600 group-hover:bg-emerald-700' if c.subscription_active else 'bg-zinc-200 group-hover:bg-zinc-300' }}">
+                  <span class="inline-block h-3.5 w-3.5 transform rounded-full bg-white transition-transform {{ 'translate-x-[18px]' if c.subscription_active else 'translate-x-[3px]' }}"></span>
+                </span>
+                <span class="text-xs font-medium {{ 'text-emerald-700' if c.subscription_active else 'text-amber-700' }}">
+                  {{ "Activa" if c.subscription_active else "Pendiente" }}
+                </span>
+              </button>
+            </form>
+          </td>
+
+          <!-- Acciones -->
+          <td class="py-4 px-5 text-right whitespace-nowrap">
+            <div class="inline-flex items-center justify-end gap-2">
+              <a
+                href="/iglesia/{{ c.slug }}"
+                target="_blank"
+                rel="noopener noreferrer"
+                title="{{ 'Abrir página pública' if c.subscription_active else 'Página oculta mientras esté en borrador' }}"
+                class="inline-flex items-center gap-1 text-xs font-medium px-2.5 py-1.5 rounded-lg border transition-colors {{ 'bg-white border-zinc-200/80 text-zinc-700 hover:border-zinc-300 hover:text-zinc-900' if c.subscription_active else 'bg-zinc-50 border-zinc-200/60 text-zinc-400 hover:text-zinc-600' }}"
+              >
+                <span>Ver página</span>
+                <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 19.5l15-15m0 0H8.25m11.25 0v11.25" />
+                </svg>
+              </a>
+
+              <form
+                method="post"
+                action="/admin/churches/{{ c.id }}/delete"
+                data-name="{{ c.name }}"
+                class="inline"
+                onsubmit="return confirm('¿Seguro que deseas eliminar ' + this.dataset.name + ' y todos sus registros relacionados? Esta acción no se puede deshacer.');"
+              >
+                <button
+                  type="submit"
+                  class="text-xs font-medium px-2.5 py-1.5 rounded-lg text-zinc-500 hover:text-red-600 hover:bg-red-50 transition-colors"
+                >
                   Eliminar
                 </button>
               </form>
@@ -199,109 +302,166 @@
         </tr>
         {% else %}
         <tr>
-          <td colspan="5" class="py-12 text-center text-slate-500 text-sm">
-            Aún no hay iglesias registradas. Haz clic en <strong>+ Nueva Iglesia</strong> para comenzar.
+          <td colspan="5" class="py-14 text-center text-zinc-500 text-sm">
+            Aún no hay iglesias registradas. Haz clic en <strong class="text-zinc-900">Nueva iglesia</strong> para crear la primera.
           </td>
         </tr>
         {% endfor %}
+
+        <!-- Fila de estado vacío para filtros -->
+        <tr id="empty-filter-row" class="hidden">
+          <td colspan="5" class="py-12 text-center">
+            <p class="text-sm font-medium text-zinc-700">No hay iglesias que coincidan con estos filtros</p>
+            <button
+              type="button"
+              onclick="resetFilters()"
+              class="mt-2 text-xs font-medium text-zinc-900 underline underline-offset-4"
+            >
+              Limpiar búsqueda y filtros
+            </button>
+          </td>
+        </tr>
       </tbody>
     </table>
   </div>
 </section>
 
 <!-- Modal: Registrar Nueva Iglesia y Cuenta del Pastor -->
-<div id="create-modal" class="hidden fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4">
-  <div class="bg-white rounded-3xl shadow-2xl border border-slate-200 max-w-2xl w-full overflow-hidden">
-    <div class="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
+<div id="create-modal" class="hidden fixed inset-0 z-50 bg-zinc-950/50 backdrop-blur-xs flex items-center justify-center p-4">
+  <div class="bg-white rounded-2xl border border-zinc-200/80 max-w-2xl w-full overflow-hidden">
+    <div class="px-6 py-4 border-b border-zinc-100 flex items-center justify-between gap-4">
       <div>
-        <h2 class="text-lg font-extrabold">Registrar Nueva Iglesia</h2>
-        <p class="text-xs text-slate-400">Se creará automáticamente el perfil público y el acceso privado del pastor.</p>
+        <h2 class="font-display text-lg font-semibold text-zinc-900">Registrar nueva iglesia</h2>
+        <p class="text-xs text-zinc-500 mt-0.5">Se creará el perfil activo y la cuenta de acceso del pastor.</p>
       </div>
-      <button type="button" onclick="closeCreateModal()" class="text-slate-400 hover:text-white text-xl font-bold px-2">×</button>
+      <button type="button" onclick="closeCreateModal()" class="text-zinc-400 hover:text-zinc-700 text-xl leading-none px-2 py-1 rounded-lg transition-colors" aria-label="Cerrar">×</button>
     </div>
 
     <form method="post" action="/admin/churches" autocomplete="off" class="p-6 grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
       <div class="sm:col-span-2">
-        <p class="text-[11px] font-extrabold uppercase tracking-wider text-amber-700 mb-1">1. Datos de la Iglesia</p>
+        <p class="text-xs font-semibold text-zinc-900">Datos de la iglesia</p>
       </div>
       <div>
-        <label class="block text-xs font-bold text-slate-700 mb-1">Nombre de la Iglesia *</label>
-        <input name="name" required placeholder="Ej. Iglesia Central de Urabá" class="w-full border border-slate-300 rounded-xl px-3 py-2 bg-slate-50 focus:bg-white focus:ring-2 focus:ring-amber-500 focus:outline-none" />
+        <label class="block text-xs font-medium text-zinc-700 mb-1.5">Nombre de la iglesia *</label>
+        <input name="name" required placeholder="Ej. Iglesia Central de Urabá" class="w-full bg-white border border-zinc-200/80 focus:border-zinc-400 rounded-xl px-3.5 py-2 text-sm text-zinc-900 placeholder-zinc-400 focus:outline-none transition-colors" />
       </div>
       <div>
-        <label class="block text-xs font-bold text-slate-700 mb-1">Delegación / Sede (opcional)</label>
-        <input name="delegation_name" placeholder="Ej. Sede Centro" class="w-full border border-slate-300 rounded-xl px-3 py-2 bg-slate-50 focus:bg-white focus:ring-2 focus:ring-amber-500 focus:outline-none" />
+        <label class="block text-xs font-medium text-zinc-700 mb-1.5">Delegación / Sede (opcional)</label>
+        <input name="delegation_name" placeholder="Ej. Sede Centro" class="w-full bg-white border border-zinc-200/80 focus:border-zinc-400 rounded-xl px-3.5 py-2 text-sm text-zinc-900 placeholder-zinc-400 focus:outline-none transition-colors" />
       </div>
       <div>
-        <label class="block text-xs font-bold text-slate-700 mb-1">Departamento *</label>
-        <input name="department" value="Antioquia" required class="w-full border border-slate-300 rounded-xl px-3 py-2 bg-slate-50 focus:bg-white focus:ring-2 focus:ring-amber-500 focus:outline-none" />
+        <label class="block text-xs font-medium text-zinc-700 mb-1.5">Departamento *</label>
+        <input name="department" value="Antioquia" required class="w-full bg-white border border-zinc-200/80 focus:border-zinc-400 rounded-xl px-3.5 py-2 text-sm text-zinc-900 focus:outline-none transition-colors" />
       </div>
       <div>
-        <label class="block text-xs font-bold text-slate-700 mb-1">Municipio *</label>
-        <select name="municipality" required class="w-full border border-slate-300 rounded-xl px-3 py-2 bg-slate-50 focus:bg-white focus:ring-2 focus:ring-amber-500 focus:outline-none">
+        <label class="block text-xs font-medium text-zinc-700 mb-1.5">Municipio *</label>
+        <select name="municipality" required class="w-full bg-white border border-zinc-200/80 focus:border-zinc-400 rounded-xl px-3.5 py-2 text-sm text-zinc-900 focus:outline-none transition-colors">
           {% for m in municipalities %}<option value="{{ m }}">{{ m }}</option>{% endfor %}
         </select>
       </div>
       <div class="sm:col-span-2">
-        <label class="block text-xs font-bold text-slate-700 mb-1">Dirección exacta *</label>
-        <input name="address" required placeholder="Calle / Carrera, Barrio" class="w-full border border-slate-300 rounded-xl px-3 py-2 bg-slate-50 focus:bg-white focus:ring-2 focus:ring-amber-500 focus:outline-none" />
+        <label class="block text-xs font-medium text-zinc-700 mb-1.5">Dirección exacta *</label>
+        <input name="address" required placeholder="Calle / Carrera, Barrio" class="w-full bg-white border border-zinc-200/80 focus:border-zinc-400 rounded-xl px-3.5 py-2 text-sm text-zinc-900 placeholder-zinc-400 focus:outline-none transition-colors" />
       </div>
 
-      <div class="sm:col-span-2 pt-2 border-t border-slate-100">
-        <p class="text-[11px] font-extrabold uppercase tracking-wider text-amber-700 mb-1">2. Cuenta de Acceso del Pastor</p>
+      <div class="sm:col-span-2 pt-3 border-t border-zinc-100">
+        <p class="text-xs font-semibold text-zinc-900">Cuenta de acceso del pastor</p>
       </div>
       <div class="sm:col-span-2">
-        <label class="block text-xs font-bold text-slate-700 mb-1">Nombre completo del Pastor *</label>
-        <input name="pastor_name" required placeholder="Ej. Pastor Juan Pérez" class="w-full border border-slate-300 rounded-xl px-3 py-2 bg-slate-50 focus:bg-white focus:ring-2 focus:ring-amber-500 focus:outline-none" />
+        <label class="block text-xs font-medium text-zinc-700 mb-1.5">Nombre completo del pastor *</label>
+        <input name="pastor_name" required placeholder="Ej. Pastor Juan Pérez" class="w-full bg-white border border-zinc-200/80 focus:border-zinc-400 rounded-xl px-3.5 py-2 text-sm text-zinc-900 placeholder-zinc-400 focus:outline-none transition-colors" />
       </div>
       <div>
-        <label class="block text-xs font-bold text-slate-700 mb-1">Correo de acceso *</label>
-        <input type="email" name="pastor_email" autocomplete="off" required placeholder="pastor@iglesia.co" class="w-full border border-slate-300 rounded-xl px-3 py-2 bg-slate-50 focus:bg-white focus:ring-2 focus:ring-amber-500 focus:outline-none" />
+        <label class="block text-xs font-medium text-zinc-700 mb-1.5">Correo de acceso *</label>
+        <input type="email" name="pastor_email" autocomplete="off" required placeholder="pastor@iglesia.co" class="w-full bg-white border border-zinc-200/80 focus:border-zinc-400 rounded-xl px-3.5 py-2 text-sm text-zinc-900 placeholder-zinc-400 focus:outline-none transition-colors" />
       </div>
       <div>
-        <label class="block text-xs font-bold text-slate-700 mb-1">Contraseña inicial *</label>
-        <input type="password" name="pastor_password" autocomplete="new-password" required placeholder="Mínimo 8 caracteres" class="w-full border border-slate-300 rounded-xl px-3 py-2 bg-slate-50 focus:bg-white focus:ring-2 focus:ring-amber-500 focus:outline-none" />
+        <label class="block text-xs font-medium text-zinc-700 mb-1.5">Contraseña inicial *</label>
+        <input type="password" name="pastor_password" autocomplete="new-password" required placeholder="Mínimo 8 caracteres" class="w-full bg-white border border-zinc-200/80 focus:border-zinc-400 rounded-xl px-3.5 py-2 text-sm text-zinc-900 placeholder-zinc-400 focus:outline-none transition-colors" />
       </div>
 
-      <div class="sm:col-span-2 flex justify-end gap-2 pt-3 border-t border-slate-100">
-        <button type="button" onclick="closeCreateModal()" class="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 transition">Cancelar</button>
-        <button type="submit" class="px-5 py-2.5 rounded-xl text-xs font-extrabold bg-slate-900 hover:bg-amber-500 hover:text-slate-950 text-white transition">Crear Iglesia y Pastor</button>
+      <div class="sm:col-span-2 flex justify-end gap-2 pt-4 border-t border-zinc-100">
+        <button type="button" onclick="closeCreateModal()" class="px-4 py-2 rounded-xl text-xs font-medium text-zinc-600 hover:bg-zinc-100 transition-colors">
+          Cancelar
+        </button>
+        <button type="submit" class="px-5 py-2.5 rounded-xl text-xs font-medium bg-zinc-900 hover:bg-zinc-800 text-white transition-colors">
+          Crear iglesia y pastor
+        </button>
       </div>
     </form>
   </div>
 </div>
 
 <script>
-  // Modal
+  // Control del modal
   const modal = document.getElementById('create-modal');
   function openCreateModal() { modal.classList.remove('hidden'); }
   function closeCreateModal() { modal.classList.add('hidden'); }
   modal.addEventListener('click', (e) => { if (e.target === modal) closeCreateModal(); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeCreateModal(); });
 
-  // Buscador y filtros de estado en vivo
-  let currentStatus = 'ALL';
+  // Buscador y filtros combinados (nombre, municipio y estado)
+  let currentStatus = '{{ init_status }}';
   const searchInput = document.getElementById('admin-search');
+  const municipalitySelect = document.getElementById('admin-municipality');
+  const visibleCountEl = document.getElementById('visible-count');
+  const emptyRow = document.getElementById('empty-filter-row');
+  const resetBtn = document.getElementById('reset-filters-btn');
+  const rows = Array.from(document.querySelectorAll('.church-row'));
 
-  function applyFilters() {
-    const q = (searchInput.value || '').toLowerCase().trim();
-    document.querySelectorAll('.church-row').forEach(row => {
-      const matchesText = row.dataset.search.includes(q);
-      const matchesStatus = currentStatus === 'ALL' || row.dataset.status === currentStatus;
-      row.style.display = (matchesText && matchesStatus) ? '' : 'none';
+  function syncStatusButtons() {
+    document.querySelectorAll('.status-filter').forEach(b => {
+      const isActive = b.dataset.status === currentStatus;
+      b.className = isActive
+        ? 'status-filter px-3 py-1 rounded-lg transition-colors bg-white text-zinc-900 border border-zinc-200/80'
+        : 'status-filter px-3 py-1 rounded-lg transition-colors text-zinc-500 hover:text-zinc-900';
     });
   }
 
+  function applyFilters() {
+    const q = (searchInput.value || '').toLowerCase().trim();
+    const mun = (municipalitySelect.value || '').toLowerCase().trim();
+    let visible = 0;
+
+    rows.forEach(row => {
+      const matchesText = !q || row.dataset.search.includes(q);
+      const matchesMun = !mun || row.dataset.municipality === mun;
+      const matchesStatus = currentStatus === 'ALL' || row.dataset.status === currentStatus;
+      const show = matchesText && matchesMun && matchesStatus;
+      row.style.display = show ? '' : 'none';
+      if (show) visible++;
+    });
+
+    if (visibleCountEl) visibleCountEl.textContent = String(visible);
+    if (emptyRow && rows.length > 0) {
+      emptyRow.classList.toggle('hidden', visible > 0);
+    }
+    const hasFilter = Boolean(q || mun || currentStatus !== 'ALL');
+    if (resetBtn) {
+      resetBtn.classList.toggle('hidden', !hasFilter);
+    }
+  }
+
+  function resetFilters() {
+    searchInput.value = '';
+    municipalitySelect.value = '';
+    currentStatus = 'ALL';
+    syncStatusButtons();
+    applyFilters();
+  }
+
   searchInput.addEventListener('input', applyFilters);
+  municipalitySelect.addEventListener('change', applyFilters);
 
   document.querySelectorAll('.status-filter').forEach(btn => {
     btn.addEventListener('click', () => {
       currentStatus = btn.dataset.status;
-      document.querySelectorAll('.status-filter').forEach(b => {
-        b.className = 'status-filter text-slate-500 hover:text-slate-900 px-3 py-1 rounded-lg transition';
-      });
-      btn.className = 'status-filter bg-white text-slate-900 shadow-sm px-3 py-1 rounded-lg transition';
+      syncStatusButtons();
       applyFilters();
     });
   });
+
+  syncStatusButtons();
+  applyFilters();
 </script>
 {% endblock %}

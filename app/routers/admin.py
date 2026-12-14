@@ -1,11 +1,12 @@
 from fastapi import APIRouter, Depends, Form, HTTPException, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
-from sqlalchemy.orm import Session
-from sqlalchemy import inspect, text
+from sqlalchemy import func, inspect, text
+from sqlalchemy.orm import Session, joinedload
+
 from app.core.database import get_db
 from app.core.security import require_super_admin
-from app.models.entities import Church, User
+from app.models.entities import Church, User, VisitRequest
 from app.services.church_service import (
     URABA_MUNICIPALITIES,
     create_church_with_pastor,
@@ -21,21 +22,45 @@ def admin_dashboard(
     request: Request,
     msg: str = "",
     error: str = "",
+    q: str = "",
+    municipality: str = "",
+    status: str = "ALL",
     db: Session = Depends(get_db),
     current_user: User = Depends(require_super_admin),
 ):
-    churches = db.query(Church).order_by(Church.created_at.desc()).all()
+    churches = (
+        db.query(Church)
+        .options(joinedload(Church.users))
+        .order_by(Church.created_at.desc())
+        .all()
+    )
     stats = get_admin_stats(db)
+    stats["total_visit_requests"] = db.query(func.count(VisitRequest.id)).scalar() or 0
+
+    church_auth = {}
+    for c in churches:
+        pastor_user = c.users[0] if c.users else None
+        provider = (getattr(pastor_user, "auth_provider", None) or "local").lower() if pastor_user else "local"
+        church_auth[c.id] = {
+            "provider": provider,
+            "email": pastor_user.email if pastor_user else "",
+        }
+
+    normalized_status = status.upper() if status.upper() in {"ALL", "ACTIVE", "PENDING"} else "ALL"
     return templates.TemplateResponse(
         request,
         "admin_dashboard.html",
         {
             "churches": churches,
+            "church_auth": church_auth,
             "stats": stats,
             "municipalities": URABA_MUNICIPALITIES,
             "current_user": current_user,
             "msg": msg,
             "error": error,
+            "q": q,
+            "selected_municipality": municipality,
+            "selected_status": normalized_status,
         },
     )
 

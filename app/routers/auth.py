@@ -12,6 +12,7 @@ from app.core.database import get_db
 from app.core.security import COOKIE_NAME, create_access_token, verify_password
 from app.models.entities import User, UserRole
 from app.services.church_service import (
+    DEFAULT_DRAFT_CHURCH_NAME,
     URABA_MUNICIPALITIES,
     register_pastor_with_draft_church,
 )
@@ -197,7 +198,7 @@ async def auth_google_callback(request: Request, db: Session = Depends(get_db)):
         db,
         email=email,
         pastor_name=pastor_name,
-        church_name=f"Iglesia de {pastor_name}"[:150],
+        church_name=DEFAULT_DRAFT_CHURCH_NAME,
         municipality="Apartadó",
         address="Por definir",
         password=None,

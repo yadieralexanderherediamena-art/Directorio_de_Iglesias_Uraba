@@ -17,7 +17,14 @@ from app.core.config import settings
 from app.core.database import get_db
 from app.core.security import require_pastor, sanitize_maps_embed_url
 from app.models.entities import Church, Schedule, ScheduleType, Sermon, User, VisitRequest
-from app.services.church_service import add_schedule, add_sermon, update_church_profile
+from app.services.church_service import (
+    DEFAULT_DRAFT_CHURCH_NAME,
+    URABA_MUNICIPALITIES,
+    add_schedule,
+    add_sermon,
+    build_unique_slug,
+    update_church_profile,
+)
 
 router = APIRouter(prefix="/pastor", tags=["Panel del Pastor"])
 templates = Jinja2Templates(directory="app/templates")
@@ -103,8 +110,20 @@ def _clean_maps_embed_url(raw_value: str) -> Optional[str]:
 
 def _calculate_profile_completion(church: Church) -> Dict[str, object]:
     """Calcula el porcentaje de completitud del perfil de la iglesia y qué campos faltan."""
+    name_val = (church.name or "").strip()
     address_val = (church.address or "").strip()
+    has_real_name = bool(
+        name_val
+        and name_val.lower() != DEFAULT_DRAFT_CHURCH_NAME.lower()
+        and "(por configurar)" not in name_val.lower()
+    )
     items = [
+        {
+            "key": "name",
+            "label": "Nombre de la iglesia",
+            "done": has_real_name,
+            "tab": "tab-profile",
+        },
         {
             "key": "logo",
             "label": "Logo de la iglesia",
@@ -173,6 +192,7 @@ def pastor_dashboard(
             "church": church,
             "current_user": current_user,
             "schedule_types": [t.value for t in ScheduleType],
+            "municipalities": URABA_MUNICIPALITIES,
             "profile_completion": profile_completion,
             "public_url": public_url,
             "msg": msg,
@@ -189,6 +209,8 @@ def pastor_dashboard(
 
 @router.post("/profile")
 async def pastor_update_profile(
+    name: Optional[str] = Form(default=None),
+    municipality: Optional[str] = Form(default=None),
     description: str = Form(""),
     announcements: str = Form(""),
     address: str = Form(""),
@@ -207,6 +229,36 @@ async def pastor_update_profile(
     current_user: User = Depends(require_pastor),
 ):
     church = _get_pastor_church(db, current_user)
+    old_name = church.name
+    old_municipality = church.municipality
+
+    if name is not None:
+        cleaned_name = name.strip()[:150]
+        if not cleaned_name:
+            return RedirectResponse(
+                url=f"/pastor?{urlencode({'tab': 'tab-profile', 'error': 'El nombre de la iglesia es obligatorio.'})}",
+                status_code=303,
+            )
+        church.name = cleaned_name
+
+    if municipality is not None:
+        cleaned_municipality = municipality.strip()[:80]
+        if cleaned_municipality not in URABA_MUNICIPALITIES:
+            return RedirectResponse(
+                url=f"/pastor?{urlencode({'tab': 'tab-profile', 'error': 'Selecciona un municipio válido de Urabá.'})}",
+                status_code=303,
+            )
+        church.municipality = cleaned_municipality
+
+    if not church.subscription_active and (
+        church.name != old_name or church.municipality != old_municipality
+    ):
+        church.slug = build_unique_slug(
+            db,
+            church.name,
+            church.municipality,
+            exclude_church_id=church.id,
+        )
 
     try:
         # 1. Procesar logo y color automático

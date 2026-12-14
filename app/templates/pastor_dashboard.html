@@ -3,8 +3,9 @@
 
 {% block content %}
 {% set pending_visits = church.visit_requests | rejectattr('is_contacted') | list | length %}
-{% set completion = profile_completion if profile_completion is defined else {'percentage': 0, 'completed_count': 0, 'total_count': 6, 'is_complete': false, 'missing': []} %}
+{% set completion = profile_completion if profile_completion is defined else {'percentage': 0, 'completed_count': 0, 'total_count': 7, 'is_complete': false, 'missing': []} %}
 {% set share_url = public_url if public_url is defined else ('/iglesia/' ~ church.slug) %}
+{% set uraba_municipalities = municipalities if municipalities is defined and municipalities else ['Turbo', 'Apartadó', 'Carepa', 'Chigorodó', 'Necoclí', 'Mutatá', 'San Pedro de Urabá', 'San Juan de Urabá', 'Arboletes', 'Vigía del Fuerte', 'Murindó'] %}
 
 <style>
   :root { --brand: {{ church.primary_color or '#f59e0b' }}; }
@@ -314,6 +315,40 @@
             <div class="flex items-center gap-2 shrink-0">
               <label for="primary-color-input" class="text-xs font-medium text-zinc-600">Color</label>
               <input id="primary-color-input" type="color" name="primary_color" value="{{ church.primary_color or '#f59e0b' }}" class="w-9 h-9 rounded-lg border border-zinc-200/80 cursor-pointer bg-white p-0.5" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label for="church-name-input" class="block text-xs font-medium text-zinc-700 mb-1.5">Nombre de la iglesia</label>
+              <input
+                id="church-name-input"
+                name="name"
+                value="{{ church.name }}"
+                required
+                maxlength="150"
+                placeholder="Ej. Iglesia Cristiana Nueva Vida"
+                class="w-full bg-white border border-zinc-200/80 focus:border-zinc-400 rounded-xl px-3.5 py-2.5 text-sm text-zinc-900 placeholder-zinc-400 focus:outline-none transition-colors"
+              />
+              {% if '(por configurar)' in (church.name or '')|lower %}
+                <p class="text-[11px] text-amber-700 mt-1">
+                  Actualiza este nombre para generar tu enlace público definitivo.
+                </p>
+              {% endif %}
+            </div>
+
+            <div>
+              <label for="church-municipality-select" class="block text-xs font-medium text-zinc-700 mb-1.5">Municipio</label>
+              <select
+                id="church-municipality-select"
+                name="municipality"
+                required
+                class="w-full bg-white border border-zinc-200/80 focus:border-zinc-400 rounded-xl px-3.5 py-2.5 text-sm text-zinc-900 focus:outline-none transition-colors"
+              >
+                {% for mun in uraba_municipalities %}
+                  <option value="{{ mun }}" {% if church.municipality == mun %}selected{% endif %}>{{ mun }}</option>
+                {% endfor %}
+              </select>
             </div>
           </div>
 

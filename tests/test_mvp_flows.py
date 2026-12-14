@@ -181,10 +181,13 @@ def test_google_oauth_callback_creates_draft_and_reuses_existing_user(client, db
     church = db_session.query(Church).filter(Church.id == user.church_id).first()
     assert church is not None
     assert church.subscription_active is False
+    assert church.name == "Mi Iglesia (por configurar)"
     assert church.pastor_name == "Pastor Google"
 
-    # Acceso autenticado a /pastor y bloqueado en /admin
-    assert client.get("/pastor").status_code == 200
+    # Acceso autenticado a /pastor (debe marcar Nombre de la iglesia como pendiente) y bloqueado en /admin
+    google_dash = client.get("/pastor")
+    assert google_dash.status_code == 200
+    assert "Nombre de la iglesia" in google_dash.text
     assert client.get("/admin").status_code == 403
 
     # 2. Cerrar sesión e intentar login con contraseña (no debe lanzar 500)
@@ -223,17 +226,17 @@ def test_pastor_dashboard_completion_draft_banner_and_maps_iframe_cleanup(client
     )
     assert reg.status_code == 303
 
-    # 1. Dashboard en borrador: muestra banner de borrador, 0% completitud y acciones rápidas
+    # 1. Dashboard en borrador: muestra banner de borrador, completitud inicial y acciones rápidas
     dash = client.get("/pastor")
     assert dash.status_code == 200
     assert "modo borrador" in dash.text
     assert "Copiar enlace público" in dash.text
     assert "Ver mi página" in dash.text
-    assert "0%" in dash.text
+    assert "14%" in dash.text
     assert "Logo de la iglesia" in dash.text
     assert "Al menos 1 horario" in dash.text
 
-    # 2. Guardar perfil pegando un <iframe> completo de Google Maps
+    # 2. Guardar perfil cambiando nombre y municipio + pegando un <iframe> completo de Google Maps
     iframe_code = (
         '<iframe src="https://www.google.com/maps/embed?pb=!1m18!1m12!test123" '
         'width="600" height="450" style="border:0;" allowfullscreen="" loading="lazy"></iframe>'
@@ -241,8 +244,10 @@ def test_pastor_dashboard_completion_draft_banner_and_maps_iframe_cleanup(client
     save_res = client.post(
         "/pastor/profile",
         data={
+            "name": "Iglesia Monte de Sión Central",
+            "municipality": "Apartadó",
             "address": "Calle 80 # 65-10",
-            "description": "Congregación familiar en Carepa.",
+            "description": "Congregación familiar en Apartadó.",
             "announcements": "",
             "maps_embed_url": iframe_code,
             "youtube_channel_url": "",
@@ -260,6 +265,9 @@ def test_pastor_dashboard_completion_draft_banner_and_maps_iframe_cleanup(client
     user = db_session.query(User).filter(User.email == "mateo.rios@test.co").first()
     church = db_session.query(Church).filter(Church.id == user.church_id).first()
     db_session.refresh(church)
+    assert church.name == "Iglesia Monte de Sión Central"
+    assert church.municipality == "Apartadó"
+    assert church.slug == "iglesia-monte-de-sion-central-apartado"
     assert church.maps_embed_url == "https://www.google.com/maps/embed?pb=!1m18!1m12!test123"
 
     # 3. Agregar 1 horario y un logo -> debe llegar al 100% de completitud
