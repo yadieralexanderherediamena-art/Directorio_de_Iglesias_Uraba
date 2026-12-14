@@ -39,15 +39,22 @@
       -ms-overflow-style: none;
       scrollbar-width: none;
     }
+    .hero-radial {
+      background-image: radial-gradient(
+        ellipse 75% 60% at 50% 0%,
+        rgba(245, 158, 11, 0.085),
+        rgba(250, 250, 250, 0) 72%
+      );
+    }
   </style>
 </head>
-<body class="bg-[#FAFAFA] text-zinc-900 min-h-screen flex flex-col antialiased selection:bg-zinc-900 selection:text-white">
+<body class="bg-[#FAFAFA] text-zinc-900 min-h-screen flex flex-col antialiased selection:bg-zinc-950 selection:text-white">
 
   <!-- Barra de navegación editorial -->
-  <header class="sticky top-0 z-40 bg-white/95 backdrop-blur-sm border-b border-zinc-200/80">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-[72px] flex items-center justify-between gap-4">
-      <a href="/" class="flex items-center gap-3 text-zinc-900 min-w-0 group">
-        <span class="w-9 h-9 rounded-lg bg-zinc-900 text-white flex items-center justify-center font-display text-xs font-bold tracking-tight shrink-0 group-hover:bg-zinc-800 transition-colors">
+  <header class="sticky top-0 z-40 bg-white/90 backdrop-blur-md border-b border-zinc-200/70">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-[72px] flex items-center justify-between gap-3 sm:gap-4">
+      <a href="/" class="flex items-center gap-2.5 sm:gap-3 text-zinc-950 min-w-0 group">
+        <span class="w-9 h-9 rounded-xl bg-zinc-950 text-white flex items-center justify-center font-display text-xs font-bold tracking-tight shrink-0 group-hover:bg-zinc-800 transition-colors">
           IU
         </span>
         <span class="font-display text-[15px] sm:text-base font-bold tracking-tight truncate">
@@ -55,32 +62,32 @@
         </span>
       </a>
 
-      <nav class="flex items-center gap-1.5 sm:gap-3 text-sm shrink-0">
-        <a href="/" class="font-medium text-zinc-600 hover:text-zinc-900 px-3 py-2 rounded-lg transition-colors">
+      <nav class="flex items-center gap-1 sm:gap-2.5 text-sm shrink-0">
+        <a href="/" class="font-medium text-zinc-600 hover:text-zinc-950 px-2.5 sm:px-3 py-2 rounded-full transition-colors">
           Explorar
         </a>
 
         {% if current_user is defined and current_user %}
           {% set user_role = (current_user.role.value if current_user.role.value is defined else current_user.role)|string|lower %}
           {% if user_role == 'super_admin' %}
-            <a href="/admin" class="bg-zinc-900 hover:bg-zinc-800 text-white font-medium px-4 py-2 rounded-lg transition-colors">
+            <a href="/admin" class="bg-zinc-950 hover:bg-zinc-800 text-white font-medium px-4 py-2 rounded-full transition-colors">
               Panel Admin
             </a>
           {% elif user_role == 'pastor' %}
-            <a href="/pastor" class="bg-zinc-900 hover:bg-zinc-800 text-white font-medium px-4 py-2 rounded-lg transition-colors">
+            <a href="/pastor" class="bg-zinc-950 hover:bg-zinc-800 text-white font-medium px-4 py-2 rounded-full transition-colors">
               Mi Iglesia
             </a>
           {% endif %}
           <form method="post" action="/logout" class="inline">
-            <button type="submit" class="font-medium text-zinc-500 hover:text-red-600 px-2.5 py-2 rounded-lg transition-colors">
+            <button type="submit" class="font-medium text-zinc-500 hover:text-red-600 px-2.5 py-2 rounded-full transition-colors">
               Salir
             </button>
           </form>
         {% else %}
-          <a href="/register" class="hidden sm:inline-block font-medium text-zinc-600 hover:text-zinc-900 px-3 py-2 rounded-lg transition-colors">
+          <a href="/register" class="hidden sm:inline-block font-medium text-zinc-600 hover:text-zinc-950 px-3 py-2 rounded-full transition-colors">
             Registrar iglesia
           </a>
-          <a href="/login" class="bg-zinc-900 hover:bg-zinc-800 text-white font-medium px-4 py-2 rounded-lg transition-colors">
+          <a href="/login" class="bg-zinc-950 hover:bg-zinc-800 text-white font-medium px-4 py-2 rounded-full transition-colors">
             Ingresar
           </a>
         {% endif %}
@@ -89,12 +96,12 @@
   </header>
 
   <!-- Contenido principal -->
-  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10">
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-10">
     {% block content %}{% endblock %}
   </main>
 
   <!-- Pie de página sobrio -->
-  <footer class="bg-white border-t border-zinc-200/80 text-zinc-500 mt-16">
+  <footer class="bg-white border-t border-zinc-200/70 text-zinc-500 mt-16">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-center sm:text-left">
       <p>Plataforma Digital de Iglesias – Fase 1 Urabá (Escalable a Colombia)</p>
       <p class="font-medium text-zinc-800">Desarrollado por Yadier Heredia Mena</p>
