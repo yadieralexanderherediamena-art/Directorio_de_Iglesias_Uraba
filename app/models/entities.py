@@ -32,6 +32,9 @@ class Church(Base):
     id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
     name: Mapped[str] = mapped_column(String(150), nullable=False, index=True)
     slug: Mapped[str] = mapped_column(String(180), unique=True, nullable=False, index=True)
+    denomination: Mapped[Optional[str]] = mapped_column(
+        String(80), nullable=True, default="Cristiana Evangélica", index=True
+    )
     delegation_name: Mapped[Optional[str]] = mapped_column(String(150), nullable=True)
     department: Mapped[str] = mapped_column(String(80), nullable=False, default="Antioquia")
     municipality: Mapped[str] = mapped_column(String(80), nullable=False, index=True)

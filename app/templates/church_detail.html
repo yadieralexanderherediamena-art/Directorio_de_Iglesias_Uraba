@@ -119,13 +119,16 @@
         {% endif %}
 
         <div class="min-w-0">
-          <p class="text-xs font-medium text-zinc-500 flex items-center gap-1.5">
+          <div class="flex flex-wrap items-center gap-2 text-xs font-medium text-zinc-500">
             <span>{{ church.municipality }}, {{ church.department }}</span>
+            <span class="inline-flex items-center text-[11px] font-medium bg-zinc-100 text-zinc-700 px-2.5 py-0.5 rounded-full">
+              {{ church.denomination or 'Cristiana Evangélica' }}
+            </span>
             {% if church.delegation_name %}
               <span class="text-zinc-300" aria-hidden="true">·</span>
               <span class="truncate">{{ church.delegation_name }}</span>
             {% endif %}
-          </p>
+          </div>
           <h1 class="font-display text-2xl sm:text-4xl font-extrabold tracking-tight text-zinc-950 leading-tight mt-1">
             {{ church.name }}
           </h1>

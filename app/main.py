@@ -77,10 +77,21 @@ def ensure_church_color_columns() -> None:
                 conn.execute(
                     text("ALTER TABLE churches ADD COLUMN secondary_color VARCHAR(20) DEFAULT '#1e293b'")
                 )
+            if "denomination" not in col_names:
+                conn.execute(
+                    text(
+                        "ALTER TABLE churches ADD COLUMN denomination VARCHAR(80) DEFAULT 'Cristiana Evangélica'"
+                    )
+                )
         elif dialect == "postgresql":
             conn.execute(
                 text(
                     "ALTER TABLE churches ADD COLUMN IF NOT EXISTS secondary_color VARCHAR(20) DEFAULT '#1e293b'"
+                )
+            )
+            conn.execute(
+                text(
+                    "ALTER TABLE churches ADD COLUMN IF NOT EXISTS denomination VARCHAR(80) DEFAULT 'Cristiana Evangélica'"
                 )
             )
 

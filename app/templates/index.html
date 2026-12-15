@@ -4,8 +4,10 @@
 {% block content %}
 {% set current_q = q if q is defined else request.query_params.get('q', '') %}
 {% set current_mun = municipality if municipality is defined else request.query_params.get('municipality', '') %}
+{% set current_denom = denomination if denomination is defined else request.query_params.get('denomination', '') %}
 {% set wa_contact = admin_whatsapp if admin_whatsapp is defined else '573000000000' %}
 {% set uraba_municipalities = municipalities if municipalities is defined and municipalities else ['Turbo', 'Apartadó', 'Carepa', 'Chigorodó', 'Necoclí', 'Mutatá', 'San Pedro de Urabá', 'San Juan de Urabá', 'Arboletes', 'Vigía del Fuerte', 'Murindó'] %}
+{% set church_denominations = denominations if denominations is defined and denominations else ['Cristiana Evangélica', 'Pentecostal', 'Adventista', 'Bautista', 'Cuadrangular', 'Católica', 'Presbiteriana', 'Interdenominacional'] %}
 
 <style>
   .brand-bg { background-color: var(--brand, #f59e0b); }
@@ -17,13 +19,24 @@
   }
 </style>
 
-<!-- HERO EDITORIAL CON RESPLANDOR RADIAL SUTIL + BUSCADOR PILL + FILTROS -->
-<section class="hero-radial -mx-4 sm:-mx-6 lg:-mx-8 px-4 sm:px-6 lg:px-8 pt-6 sm:pt-12 pb-8 sm:pb-10 mb-8 border-b border-zinc-200/70">
-  <div class="max-w-3xl mx-auto text-center">
-    <h1 class="font-display text-3xl sm:text-5xl font-extrabold tracking-tight text-zinc-950 leading-[1.08]">
+<!-- HERO EDITORIAL CON IMAGEN DE FONDO + CAPA OSCURA + BUSCADOR PILL + FILTROS -->
+<section class="relative overflow-hidden rounded-3xl bg-zinc-950 px-5 sm:px-8 lg:px-12 pt-11 sm:pt-16 pb-9 sm:pb-12 mb-8 border border-zinc-200/60">
+  <!-- Imagen de fondo elegante con respaldo seguro -->
+  <img
+    src="/static/img/hero-bg.jpg"
+    alt=""
+    aria-hidden="true"
+    onerror="this.style.display='none'"
+    class="absolute inset-0 w-full h-full object-cover object-center pointer-events-none select-none"
+  />
+  <!-- Capa oscura translúcida + degradado suave para contraste perfecto -->
+  <div class="absolute inset-0 bg-zinc-950/65 bg-gradient-to-b from-zinc-950/45 via-zinc-950/55 to-zinc-950/80 pointer-events-none" aria-hidden="true"></div>
+
+  <div class="relative z-10 max-w-3xl mx-auto text-center">
+    <h1 class="font-display text-3xl sm:text-5xl font-extrabold tracking-tight text-white leading-[1.08]">
       Encuentra una iglesia en Urabá
     </h1>
-    <p class="text-sm sm:text-lg text-zinc-500 mt-3.5 max-w-xl mx-auto leading-relaxed">
+    <p class="text-sm sm:text-lg text-zinc-200/90 mt-3.5 max-w-xl mx-auto leading-relaxed">
       Horarios de cultos, ubicación exacta y prédicas actualizadas directamente por cada congregación.
     </p>
 
@@ -31,7 +44,7 @@
     <form
       method="get"
       action="/"
-      class="mt-7 sm:mt-8 max-w-2xl mx-auto bg-white rounded-full shadow-lg shadow-zinc-900/[0.06] border border-zinc-200/80 p-1.5 sm:p-2 flex items-center gap-1.5 sm:gap-2 focus-within:border-zinc-400 focus-within:shadow-xl focus-within:shadow-zinc-900/[0.08] transition-all"
+      class="mt-7 sm:mt-8 max-w-2xl mx-auto bg-white rounded-full shadow-2xl shadow-zinc-950/35 border border-white/25 p-1.5 sm:p-2 flex items-center gap-1.5 sm:gap-2 focus-within:ring-2 focus-within:ring-white/60 transition-all"
     >
       <div class="flex items-center gap-2.5 flex-1 min-w-0 pl-3 sm:pl-4">
         <svg class="w-4 h-4 sm:w-5 sm:h-5 text-zinc-400 shrink-0" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24" aria-hidden="true">
@@ -48,6 +61,9 @@
       {% if current_mun %}
         <input type="hidden" name="municipality" value="{{ current_mun }}" />
       {% endif %}
+      {% if current_denom %}
+        <input type="hidden" name="denomination" value="{{ current_denom }}" />
+      {% endif %}
       <button
         type="submit"
         class="bg-zinc-950 hover:bg-zinc-800 text-white font-medium text-xs sm:text-sm px-4 sm:px-6 py-2.5 sm:py-3 rounded-full transition-colors shrink-0"
@@ -57,21 +73,24 @@
     </form>
   </div>
 
-  <!-- Filtros de municipios de Urabá (píldoras interactivas) -->
+  <!-- Filtros de municipios de Urabá (píldoras interactivas de alto contraste) -->
   <div
-    class="mt-7 sm:mt-8 max-w-5xl mx-auto flex items-center justify-start sm:justify-center flex-nowrap sm:flex-wrap gap-2 overflow-x-auto no-scrollbar pb-1"
+    class="relative z-10 mt-7 sm:mt-8 max-w-5xl mx-auto flex items-center justify-start sm:justify-center flex-nowrap sm:flex-wrap gap-2 overflow-x-auto no-scrollbar pb-1"
     aria-label="Filtrar por municipio de Urabá"
   >
+    {% set all_params = [] %}
+    {% if current_q %}{% set _ = all_params.append('q=' ~ (current_q | urlencode)) %}{% endif %}
+    {% if current_denom %}{% set _ = all_params.append('denomination=' ~ (current_denom | urlencode)) %}{% endif %}
     <a
-      href="/{% if current_q %}?q={{ current_q | urlencode }}{% endif %}"
-      class="px-4 py-2 rounded-full text-xs font-medium whitespace-nowrap border transition-all {{ 'bg-zinc-950 text-white border-zinc-950 shadow-sm' if not current_mun else 'bg-white text-zinc-600 border-zinc-200/80 hover:border-zinc-400 hover:text-zinc-950' }}"
+      href="/{% if all_params %}?{{ all_params | join('&') }}{% endif %}"
+      class="px-4 py-2 rounded-full text-xs whitespace-nowrap border transition-all {{ 'bg-white text-zinc-950 border-white font-semibold shadow-sm' if not current_mun else 'bg-white/15 hover:bg-white/25 backdrop-blur-md text-white font-medium border-white/20' }}"
     >
       Todos
     </a>
     {% for mun in uraba_municipalities %}
     <a
-      href="/?municipality={{ mun | urlencode }}{% if current_q %}&q={{ current_q | urlencode }}{% endif %}"
-      class="px-4 py-2 rounded-full text-xs font-medium whitespace-nowrap border transition-all {{ 'bg-zinc-950 text-white border-zinc-950 shadow-sm' if current_mun == mun else 'bg-white text-zinc-600 border-zinc-200/80 hover:border-zinc-400 hover:text-zinc-950' }}"
+      href="/?municipality={{ mun | urlencode }}{% if current_q %}&q={{ current_q | urlencode }}{% endif %}{% if current_denom %}&denomination={{ current_denom | urlencode }}{% endif %}"
+      class="px-4 py-2 rounded-full text-xs whitespace-nowrap border transition-all {{ 'bg-white text-zinc-950 border-white font-semibold shadow-sm' if current_mun == mun else 'bg-white/15 hover:bg-white/25 backdrop-blur-md text-white font-medium border-white/20' }}"
     >
       {{ mun }}
     </a>
@@ -112,17 +131,43 @@
 </section>
 {% endif %}
 
-<!-- BARRA DE RESULTADOS -->
-<div class="mb-5 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm text-zinc-500">
-  <p>
-    Mostrando <span class="font-semibold text-zinc-950">{{ churches|length }}</span>
-    {{ 'iglesia activa' if churches|length == 1 else 'iglesias activas' }}{% if current_mun %} en <span class="font-medium text-zinc-800">{{ current_mun }}</span>{% endif %}{% if current_q %} para «{{ current_q }}»{% endif %}
-  </p>
-  {% if current_q or current_mun %}
-    <a href="/" class="text-xs font-medium text-zinc-700 hover:text-zinc-950 underline underline-offset-4 transition-colors">
-      Limpiar filtros
-    </a>
-  {% endif %}
+<!-- BARRA DE RESULTADOS + SELECTOR DE CATEGORÍA / DENOMINACIÓN -->
+<div class="mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs sm:text-sm text-zinc-500">
+  <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+    <p>
+      Mostrando <span class="font-semibold text-zinc-950">{{ churches|length }}</span>
+      {{ 'iglesia activa' if churches|length == 1 else 'iglesias activas' }}{% if current_mun %} en <span class="font-medium text-zinc-800">{{ current_mun }}</span>{% endif %}{% if current_denom %} · <span class="font-medium text-zinc-800">{{ current_denom }}</span>{% endif %}{% if current_q %} para «{{ current_q }}»{% endif %}
+    </p>
+    {% if current_q or current_mun or current_denom %}
+      <a href="/" class="text-xs font-medium text-zinc-700 hover:text-zinc-950 underline underline-offset-4 transition-colors">
+        Limpiar filtros
+      </a>
+    {% endif %}
+  </div>
+
+  <!-- Selector elegante de categoría -->
+  <form method="get" action="/" class="flex items-center gap-2 shrink-0">
+    {% if current_q %}
+      <input type="hidden" name="q" value="{{ current_q }}" />
+    {% endif %}
+    {% if current_mun %}
+      <input type="hidden" name="municipality" value="{{ current_mun }}" />
+    {% endif %}
+    <label for="filter-denomination" class="text-xs font-medium text-zinc-500 whitespace-nowrap">
+      Categoría
+    </label>
+    <select
+      id="filter-denomination"
+      name="denomination"
+      onchange="this.form.submit()"
+      class="bg-white border border-zinc-200/80 hover:border-zinc-300 focus:border-zinc-400 text-zinc-800 text-xs font-medium rounded-full px-3.5 py-2 focus:outline-none transition-colors cursor-pointer"
+    >
+      <option value="">Todas las categorías</option>
+      {% for denom in church_denominations %}
+        <option value="{{ denom }}" {% if current_denom == denom %}selected{% endif %}>{{ denom }}</option>
+      {% endfor %}
+    </select>
+  </form>
 </div>
 
 <!-- GRILLA DE TARJETAS DE IGLESIAS (ESTILO EDITORIAL AIRBNB) -->
@@ -175,6 +220,10 @@
 
       <!-- Contenido de la tarjeta -->
       <div class="p-5">
+        <span class="inline-block text-[11px] font-medium bg-zinc-100 text-zinc-600 px-2.5 py-0.5 rounded-full mb-2">
+          {{ church.denomination or 'Cristiana Evangélica' }}
+        </span>
+
         <h2 class="font-display text-[17px] font-bold text-zinc-950 leading-snug tracking-tight">
           <a href="/iglesia/{{ church.slug }}" class="hover:text-zinc-700 transition-colors">
             {{ church.name }}

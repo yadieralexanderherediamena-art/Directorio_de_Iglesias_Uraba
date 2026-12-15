@@ -10,6 +10,18 @@ from app.core.security import extract_youtube_id, hash_password, sanitize_maps_e
 from app.models.entities import Church, Schedule, ScheduleType, Sermon, User, UserRole
 
 DEFAULT_DRAFT_CHURCH_NAME = "Mi Iglesia (por configurar)"
+DEFAULT_DENOMINATION = "Cristiana Evangélica"
+
+CHURCH_DENOMINATIONS = [
+    "Cristiana Evangélica",
+    "Pentecostal",
+    "Adventista",
+    "Bautista",
+    "Cuadrangular",
+    "Católica",
+    "Presbiteriana",
+    "Interdenominacional",
+]
 
 URABA_MUNICIPALITIES = [
     "Turbo",

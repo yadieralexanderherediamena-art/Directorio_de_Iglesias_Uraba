@@ -14,6 +14,7 @@ from app.core.database import get_db
 from app.core.security import require_pastor, sanitize_maps_embed_url
 from app.models.entities import Church, Schedule, ScheduleType, Sermon, User, VisitRequest
 from app.services.church_service import (
+    CHURCH_DENOMINATIONS,
     DEFAULT_DRAFT_CHURCH_NAME,
     URABA_MUNICIPALITIES,
     add_schedule,
@@ -174,6 +175,7 @@ def pastor_dashboard(
             "current_user": current_user,
             "schedule_types": [t.value for t in ScheduleType],
             "municipalities": URABA_MUNICIPALITIES,
+            "denominations": CHURCH_DENOMINATIONS,
             "profile_completion": profile_completion,
             "public_url": public_url,
             "detected_palette": detected_palette,
@@ -193,6 +195,7 @@ def pastor_dashboard(
 async def pastor_update_profile(
     name: Optional[str] = Form(default=None),
     municipality: Optional[str] = Form(default=None),
+    denomination: Optional[str] = Form(default=None),
     description: str = Form(""),
     announcements: str = Form(""),
     address: str = Form(""),
@@ -232,6 +235,15 @@ async def pastor_update_profile(
                 status_code=303,
             )
         church.municipality = cleaned_municipality
+
+    if denomination is not None:
+        cleaned_denomination = denomination.strip()[:80]
+        if cleaned_denomination not in CHURCH_DENOMINATIONS:
+            return RedirectResponse(
+                url=f"/pastor?{urlencode({'tab': 'tab-profile', 'error': 'Selecciona una categoría o denominación válida.'})}",
+                status_code=303,
+            )
+        church.denomination = cleaned_denomination
 
     if not church.subscription_active and (
         church.name != old_name or church.municipality != old_municipality

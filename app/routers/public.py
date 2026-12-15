@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session, joinedload
 from app.core.database import get_db
 from app.core.security import get_current_user_optional
 from app.models.entities import Church, User, VisitRequest
+from app.services.church_service import CHURCH_DENOMINATIONS
 
 router = APIRouter(tags=["Directorio Público"])
 templates = Jinja2Templates(directory="app/templates")
@@ -33,6 +34,7 @@ def public_directory(
     request: Request,
     q: str = "",
     municipality: str = "",
+    denomination: str = "",
     db: Session = Depends(get_db),
     current_user: Optional[User] = Depends(get_current_user_optional),
 ):
@@ -40,12 +42,15 @@ def public_directory(
 
     if municipality:
         query = query.filter(Church.municipality == municipality)
+    if denomination.strip():
+        query = query.filter(Church.denomination == denomination.strip())
     if q.strip():
         like = f"%{q.strip()}%"
         query = query.filter(
             or_(
                 Church.name.ilike(like),
                 Church.municipality.ilike(like),
+                Church.denomination.ilike(like),
                 Church.pastor_name.ilike(like),
                 Church.description.ilike(like),
             )
@@ -58,7 +63,10 @@ def public_directory(
         {
             "churches": churches,
             "municipalities": URABA_MUNICIPALITIES,
+            "denominations": CHURCH_DENOMINATIONS,
             "selected_municipality": municipality,
+            "selected_denomination": denomination,
+            "denomination": denomination,
             "q": q,
             "current_user": current_user,
         },
