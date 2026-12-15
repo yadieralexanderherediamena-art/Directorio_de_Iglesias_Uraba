@@ -1,7 +1,4 @@
-import colorsys
-import io
 import re
-from collections import Counter
 from pathlib import Path
 from typing import Dict, List, Optional
 from urllib.parse import urlencode
@@ -10,7 +7,6 @@ import uuid
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
-from PIL import Image
 from sqlalchemy.orm import Session, joinedload
 
 from app.core.config import settings
@@ -24,6 +20,11 @@ from app.services.church_service import (
     add_sermon,
     build_unique_slug,
     update_church_profile,
+)
+from app.services.color_service import (
+    extract_logo_palette,
+    extract_palette_from_logo_url,
+    normalize_hex_color,
 )
 
 router = APIRouter(prefix="/pastor", tags=["Panel del Pastor"])
@@ -64,27 +65,6 @@ async def _save_image(file: UploadFile, church_id: int) -> Optional[str]:
     filename = f"{uuid.uuid4().hex}{ext}"
     (target_dir / filename).write_bytes(content)
     return f"/static/uploads/church_{church_id}/{filename}"
-
-
-def _extract_dominant_color(image_bytes: bytes) -> str:
-    """Extrae el color dominante del logo ignorando fondos blancos, negros o transparentes."""
-    try:
-        img = Image.open(io.BytesIO(image_bytes)).convert("RGBA")
-        img.thumbnail((60, 60))
-        pixels = []
-        for r, g, b, a in img.getdata():
-            if a < 128:
-                continue
-            h, s, v = colorsys.rgb_to_hsv(r / 255.0, g / 255.0, b / 255.0)
-            if v < 0.15 or (v > 0.92 and s < 0.12):
-                continue
-            pixels.append((r // 16 * 16, g // 16 * 16, b // 16 * 16))
-        if not pixels:
-            return "#f59e0b"
-        dominant = Counter(pixels).most_common(1)[0][0]
-        return "#{:02x}{:02x}{:02x}".format(*dominant)
-    except Exception:
-        return "#f59e0b"
 
 
 def _clean_maps_embed_url(raw_value: str) -> Optional[str]:
@@ -185,6 +165,7 @@ def pastor_dashboard(
     church = _get_pastor_church(db, current_user)
     profile_completion = _calculate_profile_completion(church)
     public_url = f"{str(request.base_url).rstrip('/')}/iglesia/{church.slug}"
+    detected_palette = extract_palette_from_logo_url(church.logo_url, max_colors=5)
     return templates.TemplateResponse(
         request,
         "pastor_dashboard.html",
@@ -195,6 +176,7 @@ def pastor_dashboard(
             "municipalities": URABA_MUNICIPALITIES,
             "profile_completion": profile_completion,
             "public_url": public_url,
+            "detected_palette": detected_palette,
             "msg": msg,
             "error": error,
             "payment": {
@@ -222,6 +204,7 @@ async def pastor_update_profile(
     pastor_contact: str = Form(""),
     pastor_delegations: str = Form(""),
     primary_color: str = Form(""),
+    secondary_color: str = Form(""),
     logo_file: Optional[UploadFile] = File(default=None),
     pastor_photo_file: Optional[UploadFile] = File(default=None),
     gallery_files: List[UploadFile] = File(default=[]),
@@ -261,16 +244,21 @@ async def pastor_update_profile(
         )
 
     try:
-        # 1. Procesar logo y color automático
+        # 1. Procesar logo y paleta automática de 2 colores
         if logo_file and logo_file.filename:
             logo_bytes = await logo_file.read()
             await logo_file.seek(0)
             saved_logo = await _save_image(logo_file, church.id)
             if saved_logo:
                 church.logo_url = saved_logo
-                church.primary_color = _extract_dominant_color(logo_bytes)
-        elif primary_color.strip().startswith("#"):
-            church.primary_color = primary_color.strip()[:20]
+                palette_info = extract_logo_palette(logo_bytes, max_colors=5)
+                church.primary_color = str(palette_info["primary"])
+                church.secondary_color = str(palette_info["secondary"])
+        else:
+            if primary_color.strip().startswith("#"):
+                church.primary_color = normalize_hex_color(primary_color, church.effective_primary_color)
+            if secondary_color.strip().startswith("#"):
+                church.secondary_color = normalize_hex_color(secondary_color, church.effective_secondary_color)
 
         # 2. Procesar foto del pastor y galería
         new_pastor_photo = (

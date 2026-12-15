@@ -26,6 +26,12 @@
     };
   </script>
   <style>
+    :root {
+      --brand: #f59e0b;
+      --brand-secondary: #1e293b;
+      --brand-contrast: #111827;
+      --brand-soft: color-mix(in srgb, var(--brand) 10%, white);
+    }
     body {
       font-family: 'Inter', system-ui, -apple-system, sans-serif;
     }
@@ -46,6 +52,13 @@
         rgba(250, 250, 250, 0) 72%
       );
     }
+    .brand-bg { background-color: var(--brand); }
+    .brand-text { color: var(--brand); }
+    .brand-border { border-color: var(--brand); }
+    .brand-contrast { color: var(--brand-contrast); }
+    .brand-secondary-bg { background-color: var(--brand-secondary); }
+    .brand-secondary-text { color: var(--brand-secondary); }
+    .brand-soft { background-color: var(--brand-soft); }
   </style>
 </head>
 <body class="bg-[#FAFAFA] text-zinc-900 min-h-screen flex flex-col antialiased selection:bg-zinc-950 selection:text-white">

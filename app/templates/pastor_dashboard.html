@@ -6,9 +6,18 @@
 {% set completion = profile_completion if profile_completion is defined else {'percentage': 0, 'completed_count': 0, 'total_count': 7, 'is_complete': false, 'missing': []} %}
 {% set share_url = public_url if public_url is defined else ('/iglesia/' ~ church.slug) %}
 {% set uraba_municipalities = municipalities if municipalities is defined and municipalities else ['Turbo', 'Apartadó', 'Carepa', 'Chigorodó', 'Necoclí', 'Mutatá', 'San Pedro de Urabá', 'San Juan de Urabá', 'Arboletes', 'Vigía del Fuerte', 'Murindó'] %}
+{% set palette_swatches = detected_palette if detected_palette is defined else [] %}
+{% set primary_hex = church.effective_primary_color if church.effective_primary_color is defined else (church.primary_color or '#f59e0b') %}
+{% set secondary_hex = church.effective_secondary_color if church.effective_secondary_color is defined else (church.secondary_color or '#1e293b') %}
+{% set contrast_hex = church.brand_contrast_color if church.brand_contrast_color is defined else '#FFFFFF' %}
 
 <style>
-  :root { --brand: {{ church.primary_color or '#f59e0b' }}; }
+  :root {
+    --brand: {{ primary_hex }};
+    --brand-secondary: {{ secondary_hex }};
+    --brand-contrast: {{ contrast_hex }};
+    --brand-soft: color-mix(in srgb, var(--brand) 10%, white);
+  }
   .brand-bg { background-color: var(--brand); }
   .brand-text { color: var(--brand); }
   .brand-border { border-color: var(--brand); }
@@ -288,8 +297,8 @@
             <p class="text-xs text-zinc-500 mt-0.5">Identidad visual, dirección, mapa y fotografías.</p>
           </div>
 
-          <!-- Logo y color -->
-          <div class="p-4 rounded-xl bg-zinc-50/70 border border-zinc-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <!-- Logo y paleta inteligente de 2 colores -->
+          <div class="p-4 rounded-xl bg-zinc-50/70 border border-zinc-200/80 space-y-4">
             <div class="flex items-center gap-3.5 min-w-0">
               <img
                 id="logo-preview"
@@ -299,22 +308,107 @@
               />
               <div
                 id="logo-placeholder"
-                class="w-12 h-12 rounded-xl brand-bg text-white flex items-center justify-center font-display font-bold text-xs shrink-0 {{ 'hidden' if church.logo_url else '' }}"
+                class="w-12 h-12 rounded-xl brand-bg flex items-center justify-center font-display font-bold text-xs shrink-0 {{ 'hidden' if church.logo_url else '' }}"
+                style="color: var(--brand-contrast);"
               >
                 {{ church.name[:2]|upper }}
               </div>
-              <div class="min-w-0">
-                <p class="text-xs font-semibold text-zinc-800">Logo institucional</p>
-                <p id="logo-status" class="text-[11px] text-zinc-500 mt-0.5 truncate">Detectamos el color principal automáticamente.</p>
+              <div class="min-w-0 flex-1">
+                <p class="text-xs font-semibold text-zinc-800">Logo e identidad de color</p>
+                <p id="logo-status" class="text-[11px] text-zinc-500 mt-0.5">Al subir tu logo, detectamos automáticamente tu color principal y secundario.</p>
                 <label class="mt-2 inline-flex items-center bg-white hover:bg-zinc-100 border border-zinc-200/80 text-zinc-800 text-xs font-medium px-3 py-1.5 rounded-lg cursor-pointer transition-colors">
                   Subir logo
                   <input id="logo-file-input" type="file" name="logo_file" accept="image/*" class="hidden" />
                 </label>
               </div>
             </div>
-            <div class="flex items-center gap-2 shrink-0">
-              <label for="primary-color-input" class="text-xs font-medium text-zinc-600">Color</label>
-              <input id="primary-color-input" type="color" name="primary_color" value="{{ church.primary_color or '#f59e0b' }}" class="w-9 h-9 rounded-lg border border-zinc-200/80 cursor-pointer bg-white p-0.5" />
+
+            <!-- Selectores: Color principal y Color secundario -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-3 border-t border-zinc-200/70">
+              <div class="flex items-center justify-between gap-2 bg-white border border-zinc-200/80 rounded-xl px-3 py-2">
+                <div>
+                  <label for="primary-color-input" class="block text-xs font-medium text-zinc-800">Color principal</label>
+                  <span id="primary-color-hex" class="text-[11px] font-mono text-zinc-400 uppercase">{{ primary_hex }}</span>
+                </div>
+                <input
+                  id="primary-color-input"
+                  type="color"
+                  name="primary_color"
+                  value="{{ primary_hex }}"
+                  class="w-9 h-9 rounded-lg border border-zinc-200/80 cursor-pointer bg-white p-0.5 shrink-0"
+                />
+              </div>
+
+              <div class="flex items-center justify-between gap-2 bg-white border border-zinc-200/80 rounded-xl px-3 py-2">
+                <div>
+                  <label for="secondary-color-input" class="block text-xs font-medium text-zinc-800">Color secundario</label>
+                  <span id="secondary-color-hex" class="text-[11px] font-mono text-zinc-400 uppercase">{{ secondary_hex }}</span>
+                </div>
+                <input
+                  id="secondary-color-input"
+                  type="color"
+                  name="secondary_color"
+                  value="{{ secondary_hex }}"
+                  class="w-9 h-9 rounded-lg border border-zinc-200/80 cursor-pointer bg-white p-0.5 shrink-0"
+                />
+              </div>
+            </div>
+
+            <!-- Swatches detectados del logo (si existen) -->
+            {% if palette_swatches %}
+            <div class="pt-3 border-t border-zinc-200/70">
+              <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                <p class="text-[11px] font-medium text-zinc-600">Colores detectados en tu logo</p>
+                <div class="inline-flex bg-zinc-200/70 p-0.5 rounded-lg text-[11px] font-medium">
+                  <button type="button" id="swatch-target-primary" class="px-2 py-0.5 rounded-md bg-white text-zinc-900 transition-colors">Principal</button>
+                  <button type="button" id="swatch-target-secondary" class="px-2 py-0.5 rounded-md text-zinc-500 hover:text-zinc-900 transition-colors">Secundario</button>
+                </div>
+              </div>
+              <div class="flex flex-wrap items-center gap-2">
+                {% for swatch in palette_swatches %}
+                <button
+                  type="button"
+                  data-swatch="{{ swatch }}"
+                  title="Aplicar {{ swatch }}"
+                  class="palette-swatch w-7 h-7 rounded-full border-2 border-white ring-1 ring-zinc-300 hover:scale-110 transition-transform"
+                  style="background-color: {{ swatch }};"
+                ></button>
+                {% endfor %}
+              </div>
+            </div>
+            {% endif %}
+
+            <!-- Vista previa rápida en tiempo real -->
+            <div class="pt-3 border-t border-zinc-200/70">
+              <p class="text-[11px] font-medium text-zinc-500 mb-2">Vista previa en tiempo real</p>
+              <div class="bg-white border border-zinc-200/80 rounded-xl p-3 flex flex-wrap items-center justify-between gap-2.5">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span
+                    id="brand-preview-button"
+                    class="inline-flex items-center px-3.5 py-1.5 rounded-full text-xs font-semibold transition-colors"
+                    style="background-color: {{ primary_hex }}; color: {{ contrast_hex }};"
+                  >
+                    Planificar mi visita
+                  </span>
+                  <span
+                    id="brand-preview-badge"
+                    class="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-medium transition-colors"
+                    style="background-color: {{ secondary_hex }}; color: #FFFFFF;"
+                  >
+                    {{ church.municipality }}
+                  </span>
+                  <span
+                    id="brand-preview-soft"
+                    class="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-semibold transition-colors"
+                    style="background-color: color-mix(in srgb, {{ primary_hex }} 12%, white); color: {{ primary_hex }};"
+                  >
+                    Domingo 9:00 AM
+                  </span>
+                </div>
+                <span id="brand-preview-contrast-label" class="text-[10px] text-zinc-400">
+                  Contraste automático
+                </span>
+              </div>
             </div>
           </div>
 
@@ -894,6 +988,97 @@
       document.getElementById('maps-editor')?.classList.toggle('hidden');
     });
   }
+
+  // Vista previa en tiempo real de la paleta de 2 colores + contraste WCAG
+  (function () {
+    const primaryInput = document.getElementById('primary-color-input');
+    const secondaryInput = document.getElementById('secondary-color-input');
+    const primaryHexEl = document.getElementById('primary-color-hex');
+    const secondaryHexEl = document.getElementById('secondary-color-hex');
+    const previewBtn = document.getElementById('brand-preview-button');
+    const previewBadge = document.getElementById('brand-preview-badge');
+    const previewSoft = document.getElementById('brand-preview-soft');
+    const targetPrimaryBtn = document.getElementById('swatch-target-primary');
+    const targetSecondaryBtn = document.getElementById('swatch-target-secondary');
+    if (!primaryInput || !secondaryInput) return;
+
+    let swatchTarget = 'primary';
+
+    function getContrastHex(hex) {
+      const clean = (hex || '#f59e0b').replace('#', '');
+      if (clean.length !== 6) return '#FFFFFF';
+      const toLin = (v) => {
+        const c = v / 255;
+        return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+      };
+      const r = parseInt(clean.slice(0, 2), 16);
+      const g = parseInt(clean.slice(2, 4), 16);
+      const b = parseInt(clean.slice(4, 6), 16);
+      const lum = 0.2126 * toLin(r) + 0.7152 * toLin(g) + 0.0722 * toLin(b);
+      const darkLum = 0.2126 * toLin(17) + 0.7152 * toLin(24) + 0.0722 * toLin(39);
+      const cWhite = 1.05 / (lum + 0.05);
+      const cDark = (lum + 0.05) / (darkLum + 0.05);
+      return cWhite >= cDark ? '#FFFFFF' : '#111827';
+    }
+
+    function syncBrandPreview() {
+      const p = primaryInput.value || '#f59e0b';
+      const s = secondaryInput.value || '#1e293b';
+      const pContrast = getContrastHex(p);
+      const sContrast = getContrastHex(s);
+
+      if (primaryHexEl) primaryHexEl.textContent = p.toUpperCase();
+      if (secondaryHexEl) secondaryHexEl.textContent = s.toUpperCase();
+
+      document.documentElement.style.setProperty('--brand', p);
+      document.documentElement.style.setProperty('--brand-secondary', s);
+      document.documentElement.style.setProperty('--brand-contrast', pContrast);
+
+      if (previewBtn) {
+        previewBtn.style.backgroundColor = p;
+        previewBtn.style.color = pContrast;
+      }
+      if (previewBadge) {
+        previewBadge.style.backgroundColor = s;
+        previewBadge.style.color = sContrast;
+      }
+      if (previewSoft) {
+        previewSoft.style.backgroundColor = `color-mix(in srgb, ${p} 12%, white)`;
+        previewSoft.style.color = p;
+      }
+    }
+
+    primaryInput.addEventListener('input', syncBrandPreview);
+    secondaryInput.addEventListener('input', syncBrandPreview);
+
+    if (targetPrimaryBtn && targetSecondaryBtn) {
+      targetPrimaryBtn.addEventListener('click', () => {
+        swatchTarget = 'primary';
+        targetPrimaryBtn.className = 'px-2 py-0.5 rounded-md bg-white text-zinc-900 transition-colors';
+        targetSecondaryBtn.className = 'px-2 py-0.5 rounded-md text-zinc-500 hover:text-zinc-900 transition-colors';
+      });
+      targetSecondaryBtn.addEventListener('click', () => {
+        swatchTarget = 'secondary';
+        targetSecondaryBtn.className = 'px-2 py-0.5 rounded-md bg-white text-zinc-900 transition-colors';
+        targetPrimaryBtn.className = 'px-2 py-0.5 rounded-md text-zinc-500 hover:text-zinc-900 transition-colors';
+      });
+    }
+
+    document.querySelectorAll('.palette-swatch').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const chosen = btn.dataset.swatch;
+        if (!chosen) return;
+        if (swatchTarget === 'primary') {
+          primaryInput.value = chosen;
+        } else {
+          secondaryInput.value = chosen;
+        }
+        syncBrandPreview();
+      });
+    });
+
+    syncBrandPreview();
+  })();
 
   // Vista previa del logo
   const logoInput = document.getElementById('logo-file-input');

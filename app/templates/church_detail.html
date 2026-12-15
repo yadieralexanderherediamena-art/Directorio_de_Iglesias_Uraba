@@ -2,102 +2,262 @@
 {% block title %}{{ church.name }} – Directorio de Iglesias{% endblock %}
 
 {% block content %}
+{% set raw_phone = (church.pastor_contact or '') | replace(' ', '') | replace('+', '') | replace('-', '') | replace('(', '') | replace(')', '') %}
+{% set wa_phone = raw_phone if raw_phone.startswith('57') else ('57' ~ raw_phone) %}
+{% set primary_hex = church.effective_primary_color if church.effective_primary_color is defined else (church.primary_color or '#f59e0b') %}
+{% set secondary_hex = church.effective_secondary_color if church.effective_secondary_color is defined else (church.secondary_color or '#1e293b') %}
+{% set contrast_hex = church.brand_contrast_color if church.brand_contrast_color is defined else '#FFFFFF' %}
+{% set secondary_contrast_hex = church.secondary_contrast_color if church.secondary_contrast_color is defined else '#FFFFFF' %}
+
 <style>
-  :root { --brand: {{ church.primary_color or '#f59e0b' }}; }
+  html { scroll-behavior: smooth; }
+  :root {
+    --brand: {{ primary_hex }};
+    --brand-secondary: {{ secondary_hex }};
+    --brand-contrast: {{ contrast_hex }};
+    --brand-secondary-contrast: {{ secondary_contrast_hex }};
+    --brand-soft: color-mix(in srgb, var(--brand) 10%, white);
+  }
   .brand-bg { background-color: var(--brand); }
   .brand-text { color: var(--brand); }
   .brand-border { border-color: var(--brand); }
+  .brand-btn {
+    background-color: var(--brand);
+    color: var(--brand-contrast);
+  }
+  .brand-secondary-badge {
+    background-color: color-mix(in srgb, var(--brand-secondary) 88%, rgba(9, 9, 11, 0.75));
+    color: var(--brand-secondary-contrast);
+  }
+  .brand-soft {
+    background-color: #f4f4f5;
+    background-color: var(--brand-soft);
+  }
+  .brand-cover {
+    background-color: #18181b;
+    background-image: linear-gradient(
+      135deg,
+      color-mix(in srgb, var(--brand-secondary) 82%, #09090b) 0%,
+      color-mix(in srgb, var(--brand) 48%, #18181b) 100%
+    );
+  }
+  .brand-cover-scrim {
+    background-image: linear-gradient(
+      to top,
+      color-mix(in srgb, var(--brand-secondary) 55%, rgba(9, 9, 11, 0.85)) 0%,
+      rgba(9, 9, 11, 0.24) 48%,
+      transparent 100%
+    );
+  }
+  .brand-pattern {
+    background-image: radial-gradient(rgba(255, 255, 255, 0.14) 1px, transparent 1px);
+    background-size: 24px 24px;
+  }
 </style>
 
+<!-- Navegación superior -->
 <div class="mb-5">
-  <a href="/" class="inline-flex items-center gap-2 text-sm font-semibold text-slate-600 hover:text-slate-900 bg-white border border-slate-200 px-3.5 py-2 rounded-xl shadow-sm transition">
-    ← Volver al directorio
+  <a
+    href="/"
+    class="inline-flex items-center gap-2 text-xs sm:text-sm font-medium text-zinc-600 hover:text-zinc-950 bg-white border border-zinc-200/80 hover:border-zinc-300 px-3.5 py-2 rounded-full transition-colors"
+  >
+    <span aria-hidden="true">←</span>
+    <span>Volver al directorio</span>
   </a>
 </div>
 
-<!-- Cabecera Pública de la Iglesia -->
-<section class="relative overflow-hidden rounded-3xl bg-slate-950 text-white p-6 sm:p-10 mb-8 shadow-lg border-b-4 brand-border">
-  {% if church.gallery_list %}
-    <img src="{{ church.gallery_list[0] }}" alt="{{ church.name }}" class="absolute inset-0 w-full h-full object-cover opacity-25 pointer-events-none" />
-  {% endif %}
-  <div class="relative z-10 flex flex-col sm:flex-row sm:items-center gap-5 max-w-4xl">
-    {% if church.logo_url %}
-      <img src="{{ church.logo_url }}" alt="Logo {{ church.name }}" class="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl object-contain bg-white/95 p-2 shadow-lg shrink-0 border-2 brand-border" />
+<!-- HERO INMERSIVO PERSONALIZADO + TARJETA DE IDENTIDAD -->
+<section class="mb-8">
+  <!-- Portada superior amplia -->
+  <div class="relative h-64 md:h-80 rounded-3xl overflow-hidden border border-zinc-200/80">
+    {% if church.gallery_list %}
+      <img
+        src="{{ church.gallery_list[0] }}"
+        alt="{{ church.name }}"
+        class="w-full h-full object-cover"
+      />
+    {% else %}
+      <div class="w-full h-full brand-cover relative">
+        <div class="absolute inset-0 brand-pattern"></div>
+      </div>
     {% endif %}
-    <div>
-      <div class="flex flex-wrap items-center gap-2 mb-3">
-        <span class="brand-bg text-white text-xs font-extrabold uppercase tracking-wider px-3 py-1 rounded-full shadow-sm">
-          {{ church.municipality }}, {{ church.department }}
+
+    <!-- Degradado oscuro suave inferior teñido con --brand-secondary -->
+    <div class="absolute inset-0 brand-cover-scrim pointer-events-none"></div>
+
+    <!-- Ubicación rápida sobre la portada -->
+    <div class="absolute top-4 left-4 right-4 flex flex-wrap items-center justify-between gap-2">
+      <span class="inline-flex items-center gap-1.5 backdrop-blur-md bg-white/85 text-zinc-900 text-xs font-semibold px-3.5 py-1.5 rounded-full border border-white/60 shadow-xs">
+        <span class="w-2 h-2 rounded-full brand-bg shrink-0" aria-hidden="true"></span>
+        {{ church.municipality }}, {{ church.department }}
+      </span>
+      {% if church.delegation_name %}
+        <span class="inline-flex items-center backdrop-blur-md brand-secondary-badge text-xs font-medium px-3.5 py-1.5 rounded-full border border-white/15">
+          {{ church.delegation_name }}
         </span>
-        {% if church.delegation_name %}
-          <span class="bg-white/15 border border-white/20 text-white text-xs font-semibold px-3 py-1 rounded-full">
-            {{ church.delegation_name }}
-          </span>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Tarjeta de identidad montada sobre la portada -->
+  <div class="-mt-12 sm:-mt-16 relative z-10 mx-2 sm:mx-6 bg-white rounded-3xl border border-zinc-200/80 shadow-lg shadow-zinc-900/[0.06] p-5 sm:p-7">
+    <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+      <div class="flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-5 min-w-0">
+        <!-- Logo grande en marco blanco con sombra suave -->
+        {% if church.logo_url %}
+          <div class="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl bg-white p-2 shadow-md border border-zinc-200/80 flex items-center justify-center shrink-0">
+            <img
+              src="{{ church.logo_url }}"
+              alt="Logo {{ church.name }}"
+              class="w-full h-full object-contain"
+            />
+          </div>
+        {% else %}
+          <div class="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl brand-btn shadow-md flex items-center justify-center font-display text-2xl font-bold shrink-0">
+            {{ church.name[:2]|upper }}
+          </div>
+        {% endif %}
+
+        <div class="min-w-0">
+          <p class="text-xs font-medium text-zinc-500 flex items-center gap-1.5">
+            <span>{{ church.municipality }}, {{ church.department }}</span>
+            {% if church.delegation_name %}
+              <span class="text-zinc-300" aria-hidden="true">·</span>
+              <span class="truncate">{{ church.delegation_name }}</span>
+            {% endif %}
+          </p>
+          <h1 class="font-display text-2xl sm:text-4xl font-extrabold tracking-tight text-zinc-950 leading-tight mt-1">
+            {{ church.name }}
+          </h1>
+          <p class="mt-2 flex items-start gap-1.5 text-sm text-zinc-600">
+            <svg class="w-4 h-4 text-zinc-400 mt-0.5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 10.5a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" />
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1 1 15 0Z" />
+            </svg>
+            <span>{{ church.address }}</span>
+          </p>
+        </div>
+      </div>
+
+      <!-- Dos botones principales cómodos para el pulgar -->
+      <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 shrink-0">
+        <a
+          href="#planifica-visita"
+          class="brand-btn inline-flex items-center justify-center gap-2 font-semibold text-sm px-6 py-3.5 rounded-full shadow-sm hover:opacity-90 transition-opacity"
+        >
+          <span>Planificar mi visita</span>
+          <span aria-hidden="true">↓</span>
+        </a>
+
+        {% if raw_phone %}
+          <a
+            href="https://wa.me/{{ wa_phone }}?text=Hola%2C%20vi%20el%20perfil%20de%20{{ church.name | urlencode }}%20en%20el%20Directorio%20de%20Iglesias%20Urab%C3%A1%20y%20me%20gustar%C3%ADa%20recibir%20informaci%C3%B3n."
+            target="_blank"
+            rel="noopener noreferrer"
+            class="inline-flex items-center justify-center gap-2 bg-white hover:bg-zinc-50 text-zinc-900 border border-zinc-200/80 hover:border-zinc-300 font-semibold text-sm px-6 py-3.5 rounded-full transition-colors"
+          >
+            <svg class="w-4 h-4 text-emerald-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M8.625 9.75a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Zm0 0H8.25m4.125 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Zm0 0H12m4.125 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Zm0 0h-.375m-13.5 3.01c0 1.6 1.123 2.994 2.707 3.227 1.087.16 2.185.283 3.293.369V21l4.184-4.183a1.14 1.14 0 0 1 .778-.332 48.294 48.294 0 0 0 5.83-.498c1.585-.233 2.708-1.626 2.708-3.228V6.741c0-1.602-1.123-2.995-2.707-3.228A48.394 48.394 0 0 0 12 3c-2.392 0-4.744.175-7.043.513C3.373 3.746 2.25 5.14 2.25 6.741v6.018Z" />
+            </svg>
+            <span>Escribir por WhatsApp</span>
+          </a>
         {% endif %}
       </div>
-      <h1 class="text-3xl sm:text-4xl font-extrabold tracking-tight">{{ church.name }}</h1>
-      <p class="text-sm text-slate-300 mt-2">{{ church.address }}</p>
     </div>
   </div>
 </section>
 
 <!-- Avisos Importantes -->
 {% if church.announcements %}
-<div class="mb-8 bg-white border-l-4 brand-border border border-slate-200 rounded-2xl p-4 sm:p-5 flex items-start gap-3 shadow-sm">
-  <span class="brand-bg text-white text-xs font-extrabold uppercase px-2.5 py-1 rounded-lg shrink-0">Aviso</span>
-  <p class="text-sm text-slate-800 font-medium leading-relaxed">{{ church.announcements }}</p>
-</div>
+<section class="mb-8 bg-white border border-zinc-200/80 border-l-4 brand-border rounded-2xl p-4 sm:p-5 flex items-start gap-3.5">
+  <span class="brand-soft brand-text text-[11px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full shrink-0 mt-0.5">
+    Aviso
+  </span>
+  <p class="text-sm text-zinc-800 leading-relaxed whitespace-pre-line">{{ church.announcements }}</p>
+</section>
 {% endif %}
 
+<!-- LAYOUT EDITORIAL DE 2 COLUMNAS (8 + 4 STICKY) -->
 <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-  <!-- Columna Izquierda (Principal) -->
+  <!-- COLUMNA PRINCIPAL (8 cols) -->
   <div class="lg:col-span-8 space-y-8">
-    <!-- Descripción -->
+    <!-- Sobre nuestra iglesia -->
     {% if church.description %}
-    <section class="bg-white rounded-3xl border border-slate-200 p-6 shadow-sm">
-      <h2 class="text-lg font-extrabold text-slate-900 mb-3">Sobre nuestra iglesia</h2>
-      <p class="text-sm text-slate-600 leading-relaxed whitespace-pre-line">{{ church.description }}</p>
+    <section class="bg-white rounded-3xl border border-zinc-200/80 p-6 sm:p-8">
+      <h2 class="font-display text-xl font-bold tracking-tight text-zinc-950 mb-3.5">
+        Sobre nuestra iglesia
+      </h2>
+      <p class="text-[15px] text-zinc-600 leading-relaxed whitespace-pre-line">{{ church.description }}</p>
     </section>
     {% endif %}
 
-    <!-- Horarios y Cultos -->
-    <section class="bg-white rounded-3xl border border-slate-200 p-6 shadow-sm">
-      <h2 class="text-lg font-extrabold text-slate-900 mb-4">Horarios y Actividades</h2>
+    <!-- Horarios de culto -->
+    <section class="bg-white rounded-3xl border border-zinc-200/80 p-6 sm:p-8">
+      <div class="flex items-center justify-between gap-2 mb-5">
+        <div>
+          <h2 class="font-display text-xl font-bold tracking-tight text-zinc-950">Horarios de culto</h2>
+          <p class="text-xs sm:text-sm text-zinc-500 mt-0.5">Reuniones y actividades actualizadas por la congregación.</p>
+        </div>
+      </div>
+
       {% if church.schedules %}
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
         {% for s in church.schedules %}
-        <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200/80">
-          <span class="text-[11px] font-extrabold uppercase tracking-wider bg-slate-900 text-white px-2.5 py-0.5 rounded-full">
-            {{ s.category.value }}
-          </span>
-          <p class="text-base font-bold text-slate-900 mt-2">{{ s.day_of_week }}</p>
-          <p class="text-sm font-bold brand-text">{{ s.time_range }}</p>
+        <div class="p-5 rounded-2xl brand-soft border border-zinc-200/70 flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between gap-2 mb-3">
+              <span class="inline-flex items-center gap-1.5 bg-white/90 brand-text text-xs font-bold px-3 py-1 rounded-full border border-zinc-200/70">
+                <span class="w-1.5 h-1.5 rounded-full brand-bg" aria-hidden="true"></span>
+                {{ s.day_of_week }}
+              </span>
+              <span class="text-[11px] font-medium brand-secondary-badge px-2.5 py-0.5 rounded-full">
+                {{ s.category.value }}
+              </span>
+            </div>
+            <p class="font-display text-lg font-bold text-zinc-950 tracking-tight">
+              {{ s.time_range }}
+            </p>
+          </div>
           {% if s.notes %}
-            <p class="text-xs text-slate-500 mt-1">{{ s.notes }}</p>
+            <p class="text-xs text-zinc-600 mt-2.5 pt-2.5 border-t border-zinc-200/60 leading-relaxed">
+              {{ s.notes }}
+            </p>
           {% endif %}
         </div>
         {% endfor %}
       </div>
       {% else %}
-        <p class="text-sm text-slate-500">Próximamente publicaremos nuestros horarios de culto.</p>
+        <div class="rounded-2xl bg-[#FAFAFA] border border-zinc-200/80 p-6 text-center">
+          <p class="text-sm text-zinc-500">Próximamente publicaremos nuestros horarios de culto.</p>
+        </div>
       {% endif %}
     </section>
 
-    <!-- Prédicas YouTube -->
+    <!-- Prédicas recientes (YouTube) -->
     {% if church.sermons %}
-    <section class="bg-white rounded-3xl border border-slate-200 p-6 shadow-sm">
-      <div class="flex items-center justify-between gap-2 mb-4">
-        <h2 class="text-lg font-extrabold text-slate-900">Prédicas Recientes</h2>
+    <section class="bg-white rounded-3xl border border-zinc-200/80 p-6 sm:p-8">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-5">
+        <div>
+          <h2 class="font-display text-xl font-bold tracking-tight text-zinc-950">Prédicas recientes</h2>
+          <p class="text-xs sm:text-sm text-zinc-500 mt-0.5">Escucha los últimos mensajes compartidos en video.</p>
+        </div>
         {% if church.youtube_channel_url %}
-          <a href="{{ church.youtube_channel_url }}" target="_blank" rel="noopener noreferrer" class="text-xs font-bold brand-text hover:underline">
-            Ver canal de YouTube →
+          <a
+            href="{{ church.youtube_channel_url }}"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="text-xs sm:text-sm font-semibold brand-text hover:opacity-80 inline-flex items-center gap-1 transition-opacity"
+          >
+            <span>Ver canal de YouTube</span>
+            <span aria-hidden="true">→</span>
           </a>
         {% endif %}
       </div>
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
         {% for sermon in church.sermons %}
-        <div class="rounded-2xl overflow-hidden border border-slate-200 bg-slate-50">
-          <div class="aspect-video bg-black">
+        <article class="flex flex-col">
+          <div class="aspect-video rounded-2xl overflow-hidden shadow-sm bg-zinc-950 border border-zinc-200/80">
             <iframe
               src="https://www.youtube.com/embed/{{ sermon.youtube_video_id }}"
               title="{{ sermon.title }}"
@@ -105,115 +265,194 @@
               frameborder="0"
               allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
               allowfullscreen
+              loading="lazy"
             ></iframe>
           </div>
-          <div class="p-3.5">
-            <h3 class="font-bold text-sm text-slate-900">{{ sermon.title }}</h3>
-            <p class="text-xs text-slate-500 mt-0.5">{{ sermon.preacher }}</p>
+          <div class="pt-3 px-0.5">
+            <h3 class="font-display font-semibold text-sm sm:text-[15px] text-zinc-950 leading-snug">
+              {{ sermon.title }}
+            </h3>
+            <p class="text-xs text-zinc-500 mt-1">{{ sermon.preacher }}</p>
           </div>
-        </div>
+        </article>
         {% endfor %}
       </div>
     </section>
     {% endif %}
 
-    <!-- Galería -->
+    <!-- Galería de fotos -->
     {% if church.gallery_list %}
-    <section class="bg-white rounded-3xl border border-slate-200 p-6 shadow-sm">
-      <h2 class="text-lg font-extrabold text-slate-900 mb-4">Galería de Fotos</h2>
-      <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+    <section class="bg-white rounded-3xl border border-zinc-200/80 p-6 sm:p-8">
+      <h2 class="font-display text-xl font-bold tracking-tight text-zinc-950 mb-5">
+        Galería de fotos
+      </h2>
+      <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-4">
         {% for img_url in church.gallery_list %}
-        <div class="aspect-square rounded-2xl overflow-hidden border border-slate-200 bg-slate-100">
-          <img src="{{ img_url }}" alt="Foto de {{ church.name }}" class="w-full h-full object-cover hover:scale-105 transition duration-300" />
+        <div class="aspect-[4/3] rounded-2xl overflow-hidden border border-zinc-200/80 bg-zinc-100">
+          <img
+            src="{{ img_url }}"
+            alt="Foto de {{ church.name }}"
+            loading="lazy"
+            class="w-full h-full object-cover hover:scale-105 transition-transform duration-500"
+          />
         </div>
         {% endfor %}
-      </div>
-    </section>
-    {% endif %}
-
-    <!-- Mapa -->
-    {% if church.maps_embed_url %}
-    <section class="bg-white rounded-3xl border border-slate-200 p-6 shadow-sm">
-      <h2 class="text-lg font-extrabold text-slate-900 mb-4">Cómo llegar</h2>
-      <div class="rounded-2xl overflow-hidden border border-slate-200 h-72">
-        <iframe src="{{ church.maps_embed_url }}" class="w-full h-full" style="border:0;" allowfullscreen="" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
       </div>
     </section>
     {% endif %}
   </div>
 
-  <!-- Columna Derecha (Pastor + Planifica tu Visita) -->
-  <aside class="lg:col-span-4 space-y-6">
-    <!-- Perfil del Pastor -->
-    <section class="bg-white rounded-3xl border border-slate-200 p-6 shadow-sm">
-      <div class="flex items-center gap-4 mb-4">
+  <!-- COLUMNA LATERAL FIJA (4 cols) -->
+  <aside class="lg:col-span-4 lg:sticky lg:top-24 space-y-6">
+    <!-- Tarjeta del Pastor -->
+    <section class="bg-white rounded-3xl border border-zinc-200/80 p-6">
+      <div class="flex items-center gap-4">
         {% if church.pastor_photo_url %}
-          <img src="{{ church.pastor_photo_url }}" alt="{{ church.pastor_name }}" class="w-16 h-16 rounded-2xl object-cover border-2 brand-border shrink-0" />
+          <img
+            src="{{ church.pastor_photo_url }}"
+            alt="{{ church.pastor_name }}"
+            class="w-16 h-16 rounded-full object-cover border-2 brand-border shrink-0"
+          />
         {% else %}
-          <div class="w-16 h-16 rounded-2xl brand-bg text-white flex items-center justify-center text-xl font-extrabold shrink-0">
+          <div class="w-16 h-16 rounded-full brand-btn flex items-center justify-center font-display text-lg font-bold shrink-0">
             {{ church.pastor_name[:2]|upper }}
           </div>
         {% endif %}
-        <div>
-          <p class="text-[11px] font-extrabold uppercase tracking-wider brand-text">Pastor Principal</p>
-          <h2 class="text-base font-extrabold text-slate-900">{{ church.pastor_name }}</h2>
+        <div class="min-w-0">
+          <p class="text-[11px] font-bold uppercase tracking-wider brand-text">Pastor Principal</p>
+          <h2 class="font-display text-base font-bold text-zinc-950 truncate mt-0.5">{{ church.pastor_name }}</h2>
           {% if church.pastor_years_ministry %}
-            <p class="text-xs text-slate-500">{{ church.pastor_years_ministry }} años de trayectoria</p>
+            <p class="text-xs text-zinc-500 mt-0.5">{{ church.pastor_years_ministry }} años de trayectoria</p>
           {% endif %}
         </div>
       </div>
 
       {% if church.pastor_bio %}
-        <p class="text-xs text-slate-600 leading-relaxed mb-4">{{ church.pastor_bio }}</p>
+        <p class="text-xs sm:text-[13px] text-zinc-600 leading-relaxed mt-4">{{ church.pastor_bio }}</p>
       {% endif %}
 
-      <div class="space-y-2 text-xs text-slate-600 border-t border-slate-100 pt-3">
+      {% if church.pastor_delegations or church.pastor_contact %}
+      <div class="mt-4 pt-4 border-t border-zinc-100 space-y-2 text-xs text-zinc-600">
         {% if church.pastor_delegations %}
-          <p><strong>Delegaciones:</strong> {{ church.pastor_delegations }}</p>
+          <p><span class="font-semibold text-zinc-800">Delegaciones:</span> {{ church.pastor_delegations }}</p>
         {% endif %}
         {% if church.pastor_contact %}
-          <p><strong>Contacto:</strong> {{ church.pastor_contact }}</p>
+          <p><span class="font-semibold text-zinc-800">Contacto:</span> {{ church.pastor_contact }}</p>
         {% endif %}
       </div>
+      {% endif %}
     </section>
 
-    <!-- Tarjeta: Planifica tu Visita -->
-    <section id="planifica-visita" class="bg-gradient-to-br from-slate-950 via-slate-900 to-slate-800 text-white rounded-3xl p-6 shadow-lg border border-slate-800">
-      <span class="inline-block text-[11px] font-extrabold uppercase tracking-widest brand-bg text-white px-3 py-1 rounded-full mb-2">
-        ¿Primera vez?
-      </span>
-      <h2 class="text-xl font-extrabold tracking-tight">Planifica tu visita</h2>
-      <p class="text-xs text-slate-300 mt-1 mb-4">
-        Déjanos tus datos y el equipo pastoral te dará la bienvenida cuando llegues.
+    <!-- Formulario: Planifica tu visita -->
+    <section
+      id="planifica-visita"
+      class="bg-white rounded-3xl border border-zinc-200/80 border-t-4 brand-border p-6 shadow-sm scroll-mt-24"
+    >
+      <p class="text-[11px] font-bold uppercase tracking-wider brand-text">¿Primera vez?</p>
+      <h2 class="font-display text-xl font-bold tracking-tight text-zinc-950 mt-1">
+        Planifica tu visita
+      </h2>
+      <p class="text-xs sm:text-[13px] text-zinc-500 mt-1.5 mb-5 leading-relaxed">
+        Déjanos tus datos y el equipo pastoral te recibirá con alegría cuando llegues.
       </p>
 
       {% if request.query_params.get('visit_ok') %}
-        <div class="bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 text-xs font-semibold px-4 py-3 rounded-xl mb-4">
-          ¡Gracias! Hemos avisado a {{ church.name }}. ¡Te esperamos con los brazos abiertos!
+        <div class="bg-emerald-50 border border-emerald-200/80 text-emerald-800 text-xs font-medium px-4 py-3 rounded-xl mb-4 leading-relaxed">
+          ¡Gracias! Hemos avisado a <strong>{{ church.name }}</strong>. ¡Te esperamos con los brazos abiertos!
         </div>
       {% endif %}
 
-      <form method="post" action="/iglesia/{{ church.slug }}/visit" class="space-y-3 text-sm">
+      <form method="post" action="/iglesia/{{ church.slug }}/visit" class="space-y-3.5 text-sm">
         <div>
-          <input name="visitor_name" required placeholder="Tu nombre completo" class="w-full rounded-xl px-3.5 py-2.5 bg-white/10 border border-white/15 text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-white/50" />
+          <label for="visit-name" class="block text-xs font-medium text-zinc-700 mb-1">Tu nombre completo</label>
+          <input
+            id="visit-name"
+            name="visitor_name"
+            required
+            placeholder="Ej. María Gómez"
+            class="w-full rounded-xl px-3.5 py-3 bg-[#FAFAFA] focus:bg-white border border-zinc-200/80 focus:border-zinc-400 text-zinc-900 placeholder-zinc-400 focus:outline-none transition-colors"
+          />
         </div>
         <div>
-          <input name="visitor_phone" required placeholder="Tu WhatsApp (ej. 3001234567)" class="w-full rounded-xl px-3.5 py-2.5 bg-white/10 border border-white/15 text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-white/50" />
+          <label for="visit-phone" class="block text-xs font-medium text-zinc-700 mb-1">Tu WhatsApp</label>
+          <input
+            id="visit-phone"
+            name="visitor_phone"
+            required
+            placeholder="Ej. 300 123 4567"
+            class="w-full rounded-xl px-3.5 py-3 bg-[#FAFAFA] focus:bg-white border border-zinc-200/80 focus:border-zinc-400 text-zinc-900 placeholder-zinc-400 focus:outline-none transition-colors"
+          />
         </div>
         <div>
-          <select name="preferred_day" class="w-full rounded-xl px-3.5 py-2.5 bg-slate-900 border border-white/15 text-white focus:outline-none focus:ring-2 focus:ring-white/50">
+          <label for="visit-day" class="block text-xs font-medium text-zinc-700 mb-1">¿Cuándo planeas asistir?</label>
+          <select
+            id="visit-day"
+            name="preferred_day"
+            class="w-full rounded-xl px-3.5 py-3 bg-[#FAFAFA] focus:bg-white border border-zinc-200/80 focus:border-zinc-400 text-zinc-900 focus:outline-none transition-colors"
+          >
             <option value="Este domingo">Asistiré este domingo</option>
             <option value="Culto entre semana">Asistiré entre semana</option>
             <option value="Evento especial / Jóvenes">Evento especial / Jóvenes</option>
           </select>
         </div>
         <div>
-          <input name="notes" placeholder="¿Vienes con familia o tienes alguna pregunta? (opcional)" class="w-full rounded-xl px-3.5 py-2.5 bg-white/10 border border-white/15 text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-white/50" />
+          <label for="visit-notes" class="block text-xs font-medium text-zinc-700 mb-1">Mensaje o pregunta (opcional)</label>
+          <input
+            id="visit-notes"
+            name="notes"
+            placeholder="¿Vienes con familia o tienes alguna duda?"
+            class="w-full rounded-xl px-3.5 py-3 bg-[#FAFAFA] focus:bg-white border border-zinc-200/80 focus:border-zinc-400 text-zinc-900 placeholder-zinc-400 focus:outline-none transition-colors"
+          />
         </div>
-        <button type="submit" class="w-full brand-bg hover:opacity-90 text-white font-extrabold py-2.5 rounded-xl transition shadow-sm">
+        <button
+          type="submit"
+          class="brand-btn w-full hover:opacity-90 font-semibold py-3.5 rounded-xl transition-opacity shadow-sm"
+        >
           Confirmar mi visita
         </button>
       </form>
+    </section>
+
+    <!-- Ubicación y Google Maps -->
+    <section class="bg-white rounded-3xl border border-zinc-200/80 p-6">
+      <div class="flex items-center gap-2.5 mb-2">
+        <span class="w-8 h-8 rounded-xl brand-soft brand-text flex items-center justify-center shrink-0">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 10.5a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1 1 15 0Z" />
+          </svg>
+        </span>
+        <h2 class="font-display text-base font-bold text-zinc-950">Ubicación</h2>
+      </div>
+      <p class="text-xs text-zinc-500 mb-4 leading-relaxed">
+        {{ church.address }} · {{ church.municipality }}, {{ church.department }}
+      </p>
+
+      {% if church.maps_embed_url %}
+        <div class="rounded-2xl overflow-hidden border border-zinc-200/80 h-56 mb-4 bg-zinc-100">
+          <iframe
+            src="{{ church.maps_embed_url }}"
+            class="w-full h-full"
+            style="border:0;"
+            allowfullscreen=""
+            loading="lazy"
+            referrerpolicy="no-referrer-when-downgrade"
+          ></iframe>
+        </div>
+      {% endif %}
+
+      <a
+        href="https://www.google.com/maps/search/?api=1&query={{ (church.name ~ ' ' ~ church.address ~ ' ' ~ church.municipality ~ ' ' ~ church.department) | urlencode }}"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="w-full inline-flex items-center justify-center gap-2 bg-zinc-950 hover:bg-zinc-800 text-white font-medium text-sm px-4 py-3.5 rounded-xl transition-colors"
+      >
+        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M15 10.5a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" />
+          <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1 1 15 0Z" />
+        </svg>
+        <span>Abrir en Google Maps</span>
+      </a>
     </section>
   </aside>
 </div>

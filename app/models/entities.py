@@ -6,6 +6,12 @@ from sqlalchemy import Boolean, DateTime, Enum, ForeignKey, Index, Integer, Stri
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.database import Base
+from app.services.color_service import (
+    DEFAULT_PRIMARY_COLOR,
+    compute_contrast_color,
+    generate_harmonic_secondary,
+    normalize_hex_color,
+)
 
 
 class UserRole(str, enum.Enum):
@@ -41,6 +47,7 @@ class Church(Base):
     pastor_photo_url: Mapped[Optional[str]] = mapped_column(String(500), nullable=True)
     logo_url: Mapped[str] = mapped_column(String(300), nullable=False, default="")
     primary_color: Mapped[str] = mapped_column(String(20), nullable=False, default="#f59e0b")
+    secondary_color: Mapped[Optional[str]] = mapped_column(String(20), nullable=True, default="#1e293b")
     pastor_bio: Mapped[str] = mapped_column(Text, nullable=False, default="")
     pastor_years_ministry: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     pastor_contact: Mapped[str] = mapped_column(String(120), nullable=False, default="")
@@ -71,6 +78,27 @@ class Church(Base):
             for u in self.gallery_urls.splitlines()
             if u.strip().startswith(("http", "/static/"))
         ]
+
+    @property
+    def effective_primary_color(self) -> str:
+        return normalize_hex_color(self.primary_color, DEFAULT_PRIMARY_COLOR)
+
+    @property
+    def effective_secondary_color(self) -> str:
+        cleaned = (self.secondary_color or "").strip()
+        if cleaned:
+            normalized = normalize_hex_color(cleaned, "")
+            if normalized:
+                return normalized
+        return generate_harmonic_secondary(self.effective_primary_color)
+
+    @property
+    def brand_contrast_color(self) -> str:
+        return compute_contrast_color(self.effective_primary_color)
+
+    @property
+    def secondary_contrast_color(self) -> str:
+        return compute_contrast_color(self.effective_secondary_color)
 
 
 class User(Base):

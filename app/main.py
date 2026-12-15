@@ -65,6 +65,26 @@ def ensure_user_auth_columns() -> None:
             )
 
 
+def ensure_church_color_columns() -> None:
+    dialect = engine.dialect.name
+    with engine.begin() as conn:
+        if dialect == "sqlite":
+            cols = conn.execute(text("PRAGMA table_info(churches)")).fetchall()
+            if not cols:
+                return
+            col_names = {row[1] for row in cols}
+            if "secondary_color" not in col_names:
+                conn.execute(
+                    text("ALTER TABLE churches ADD COLUMN secondary_color VARCHAR(20) DEFAULT '#1e293b'")
+                )
+        elif dialect == "postgresql":
+            conn.execute(
+                text(
+                    "ALTER TABLE churches ADD COLUMN IF NOT EXISTS secondary_color VARCHAR(20) DEFAULT '#1e293b'"
+                )
+            )
+
+
 def ensure_superadmin() -> None:
     db = SessionLocal()
     try:
@@ -87,6 +107,7 @@ def ensure_superadmin() -> None:
 async def lifespan(_: FastAPI):
     Base.metadata.create_all(bind=engine)
     ensure_user_auth_columns()
+    ensure_church_color_columns()
     ensure_superadmin()
     yield
 
